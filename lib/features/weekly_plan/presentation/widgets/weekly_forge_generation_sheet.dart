@@ -516,7 +516,10 @@ class _ProposedEntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plan = entry.adaptedPlan.plan;
-    final name = ForgeWorkoutNamingPolicy.defaultNameFor(plan.workoutType);
+    final name = ForgeWorkoutNamingPolicy.defaultNameForDay(
+      plan.workoutType,
+      entry.scheduledDate,
+    );
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.fitness_center),

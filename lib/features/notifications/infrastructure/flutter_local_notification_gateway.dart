@@ -13,7 +13,14 @@ import 'notification_timezone_service.dart';
 
 class FlutterLocalNotificationGateway
     implements LocalNotificationGateway, PendingLocalNotificationReader {
+  /// Modalità di ripiego quando il permesso "Sveglie e promemoria" manca:
+  /// il promemoria arriva comunque, ma Android può ritardarlo.
   static const androidScheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
+
+  /// Con il permesso concesso il promemoria scatta all'ora esatta anche con
+  /// risparmio energetico e Doze attivi.
+  static const exactAndroidScheduleMode =
+      AndroidScheduleMode.exactAllowWhileIdle;
 
   static const notificationDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -57,7 +64,7 @@ class FlutterLocalNotificationGateway
 
     await plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_forge'),
       ),
       onDidReceiveNotificationResponse: (response) async {
         await onNotificationTap(
@@ -108,9 +115,24 @@ class FlutterLocalNotificationGateway
       body: notification.body,
       scheduledDate: scheduledDate,
       notificationDetails: notificationDetails,
-      androidScheduleMode: androidScheduleMode,
+      androidScheduleMode: await _resolveScheduleMode(),
       payload: notification.payload,
     );
+  }
+
+  Future<AndroidScheduleMode> _resolveScheduleMode() async {
+    try {
+      final android = plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (await android?.canScheduleExactNotifications() ?? false) {
+        return exactAndroidScheduleMode;
+      }
+    } on Object {
+      // Senza informazioni certe si resta sulla modalità sempre ammessa.
+    }
+    return androidScheduleMode;
   }
 
   @override

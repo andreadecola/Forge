@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../data/repositories/forge_providers.dart';
+import '../../application/notification_providers.dart';
 import '../../application/notification_settings_providers.dart';
 import '../../application/notification_settings_controller.dart';
 import '../../../../domain/entities/notification_settings.dart';
@@ -40,6 +41,7 @@ class _NotificationSettingsSectionState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(notificationPermissionStatusProvider);
+      ref.invalidate(exactAlarmsAllowedProvider);
       final profileId = widget.profileId;
       if (profileId != null) {
         unawaited(
@@ -114,6 +116,24 @@ class _NotificationSettingsSectionState
           enabled: !_isBusy,
           onTap: _pickReminderTime,
         ),
+        if (effective &&
+            ref.watch(exactAlarmsAllowedProvider).valueOrNull == false)
+          ListTile(
+            key: const ValueKey('notifications-exact-alarm-tile'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.battery_saver_outlined),
+            title: const Text('Puntualità con risparmio energetico'),
+            subtitle: const Text(
+              'Consenti "Sveglie e promemoria" per ricevere il promemoria '
+              'all\'ora esatta anche con il risparmio energetico attivo.',
+            ),
+            trailing: TextButton(
+              key: const ValueKey('notifications-exact-alarm-allow'),
+              onPressed: () =>
+                  ref.read(exactAlarmGatewayProvider).requestExact(),
+              child: const Text('Consenti'),
+            ),
+          ),
         if (effective)
           const Text(
             'Promemoria attività attivi.',

@@ -6,6 +6,7 @@ import 'package:forge/data/database/app_database.dart';
 import 'package:forge/data/repositories/repository_providers.dart';
 import 'package:forge/data/repositories/settings_repository_impl.dart';
 import 'package:forge/features/notifications/application/notification_providers.dart';
+import 'package:forge/features/notifications/domain/exact_alarm_gateway.dart';
 import 'package:forge/features/notifications/domain/notification_permission_gateway.dart';
 import 'package:forge/features/notifications/domain/notification_permission_status.dart';
 import 'package:forge/features/notifications/presentation/widgets/notification_settings_section.dart';
@@ -24,6 +25,19 @@ class _FakePermissionGateway implements NotificationPermissionGateway {
     requestCount++;
     return status;
   }
+}
+
+class _FakeExactAlarmGateway implements ExactAlarmGateway {
+  _FakeExactAlarmGateway(this.allowed);
+
+  bool? allowed;
+  int requestCount = 0;
+
+  @override
+  Future<bool?> canScheduleExact() async => allowed;
+
+  @override
+  Future<void> requestExact() async => requestCount++;
 }
 
 void main() {
@@ -69,8 +83,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(permissionGateway.requestCount, 0);
-    expect(find.byType(SwitchListTile),findsOneWidget);
-    expect(find.byKey(const ValueKey('planned-activity-reminders-switch')),findsNothing);
+    expect(find.byType(SwitchListTile), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('planned-activity-reminders-switch')),
+      findsNothing,
+    );
     await tester.tap(find.byKey(const ValueKey('notifications-master-switch')));
     await tester.pumpAndSettle();
 
@@ -107,5 +124,73 @@ void main() {
       find.byKey(const ValueKey('notifications-permission-denied')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('senza permesso allarmi esatti propone di concederlo', (
+    tester,
+  ) async {
+    await settingsRepository.setNotificationsEnabled(true);
+    final exact = _FakeExactAlarmGateway(false);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(settingsRepository),
+          notificationPermissionGatewayProvider.overrideWithValue(
+            permissionGateway,
+          ),
+          exactAlarmGatewayProvider.overrideWithValue(exact),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: NotificationSettingsSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('notifications-exact-alarm-tile')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('notifications-exact-alarm-allow')),
+    );
+    expect(exact.requestCount, 1);
+
+    exact.allowed = true;
+  });
+
+  testWidgets('con permesso allarmi esatti la voce non compare', (
+    tester,
+  ) async {
+    await settingsRepository.setNotificationsEnabled(true);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(settingsRepository),
+          notificationPermissionGatewayProvider.overrideWithValue(
+            permissionGateway,
+          ),
+          exactAlarmGatewayProvider.overrideWithValue(
+            _FakeExactAlarmGateway(true),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: NotificationSettingsSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('notifications-exact-alarm-tile')),
+      findsNothing,
+    );
+    expect(find.text('Promemoria attività attivi.'), findsOneWidget);
   });
 }

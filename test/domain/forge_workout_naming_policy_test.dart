@@ -20,6 +20,20 @@ void main() {
     expect(first, 'Forge Full Body');
   });
 
+  test('nome per giorno: giorni diversi -> nomi diversi e distinguibili', () {
+    final monday = ForgeWorkoutNamingPolicy.defaultNameForDay(
+      WorkoutType.fullBody,
+      DateTime(2026, 12, 7),
+    );
+    final wednesday = ForgeWorkoutNamingPolicy.defaultNameForDay(
+      WorkoutType.fullBody,
+      DateTime(2026, 12, 9),
+    );
+    expect(monday, 'Forge Full Body · LUN 07/12');
+    expect(wednesday, 'Forge Full Body · MER 09/12');
+    expect(monday, isNot(wednesday));
+  });
+
   test('CUSTOM non è generabile: defaultNameFor lancia', () {
     expect(
       () => ForgeWorkoutNamingPolicy.defaultNameFor(WorkoutType.custom),

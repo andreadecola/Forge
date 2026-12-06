@@ -13,7 +13,11 @@ void main() {
     );
   });
 
-  test('lo scheduling Android è inexact e non richiede exact alarm', () {
+  test('scheduling esatto se consentito, inexact come ripiego', () {
+    expect(
+      FlutterLocalNotificationGateway.exactAndroidScheduleMode,
+      AndroidScheduleMode.exactAllowWhileIdle,
+    );
     expect(
       FlutterLocalNotificationGateway.androidScheduleMode,
       AndroidScheduleMode.inexactAllowWhileIdle,

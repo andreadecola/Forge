@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../data/repositories/workout_providers.dart';
 import '../../../../domain/entities/workout.dart';
+import '../../../../domain/entities/workout_enums.dart';
 import '../../../training_plan/presentation/workout_labels.dart';
 
 /// Selettore di un allenamento ESISTENTE (Milestone 8.2, sezione 20/21):
@@ -57,6 +58,11 @@ class _WorkoutPickerSheet extends ConsumerWidget {
                         WorkoutLabels.levels(workout.effectiveSelectedLevels),
                         if (workout.estimatedDurationMinutes != null)
                           '${workout.estimatedDurationMinutes} min',
+                        workout.origin == WorkoutOrigin.forgeEngine
+                            ? 'Forge'
+                            : 'Manuale',
+                        if (workout.createdAt != null)
+                          'creata il ${workout.createdAt!.day.toString().padLeft(2, '0')}/${workout.createdAt!.month.toString().padLeft(2, '0')}',
                       ];
                       return ListTile(
                         title: Text(workout.name),

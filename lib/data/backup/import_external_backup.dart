@@ -1,3 +1,4 @@
+import 'backup_encryption.dart';
 import 'backup_file_reader.dart';
 import 'backup_restore_result.dart';
 import 'backup_restore_service.dart';
@@ -15,7 +16,13 @@ class ImportExternalBackup {
   final BackupFileReader fileReader;
   final BackupRestoreService restoreService;
 
-  Future<BackupRestoreResult> call() async {
+  /// [requestPassword] viene chiamata solo se il file è cifrato e restituisce
+  /// la password scelta dall'utente (`null` = annullato). I backup non
+  /// cifrati non la usano mai.
+  Future<BackupRestoreResult> call({
+    Future<String?> Function()? requestPassword,
+    BackupEncryption encryption = const BackupEncryption(),
+  }) async {
     final readResult = await fileReader.pickAndReadBackup();
     if (readResult.isCancelled) {
       return BackupRestoreResult.cancelled();
@@ -26,6 +33,31 @@ class ImportExternalBackup {
         readResult.errorMessage!,
       );
     }
-    return restoreService.restore(readResult.content!);
+    var content = readResult.content!;
+    if (BackupEncryption.isEncrypted(content)) {
+      final password = requestPassword == null ? null : await requestPassword();
+      if (password == null) {
+        return requestPassword == null
+            ? BackupRestoreResult.failure(
+                BackupRestoreFailureReason.passwordRequired,
+                'Il backup è protetto da password.',
+              )
+            : BackupRestoreResult.cancelled();
+      }
+      try {
+        content = await encryption.decrypt(content, password);
+      } on BackupWrongPasswordException {
+        return BackupRestoreResult.failure(
+          BackupRestoreFailureReason.wrongPassword,
+          'Password errata o backup danneggiato.',
+        );
+      } on BackupEncryptionFormatException catch (e) {
+        return BackupRestoreResult.failure(
+          BackupRestoreFailureReason.invalidBackup,
+          e.message,
+        );
+      }
+    }
+    return restoreService.restore(content);
   }
 }

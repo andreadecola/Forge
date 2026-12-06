@@ -4,15 +4,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/privacy/privacy_providers.dart';
 import 'data/repositories/catalog_providers.dart';
 import 'features/notifications/application/notification_providers.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Un unico container condiviso con l'app, così il seed del catalogo usa la
   // stessa istanza di database della UI.
   final container = ProviderContainer();
+
+  // Se il blocco è attivo l'app parte già bloccata: nessun dato compare
+  // nemmeno per un frame. Se la lettura fallisce si parte sbloccati, per non
+  // lasciare l'utente fuori dai propri dati.
+  try {
+    if (await container
+        .read(privacySettingsServiceProvider)
+        .isAppLockEnabled()) {
+      container.read(appLockedProvider.notifier).state = true;
+    }
+  } catch (error) {
+    debugPrint('Lettura del blocco app non riuscita: $error');
+  }
 
   // Prepara plugin, timezone e channel senza richiedere permessi né
   // schedulare reminder. Un errore non blocca l'avvio di Forge.

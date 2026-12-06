@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/privacy/privacy_settings_card.dart';
 import '../../../../core/theme/theme_settings_card.dart';
+import '../../../backup/presentation/backup_password_dialogs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -145,8 +147,8 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
         actions: [
           IconButton(
             onPressed: _confirmExit,
-            icon: const Icon(Icons.logout),
-            tooltip: 'Esci',
+            icon: const Icon(Icons.power_settings_new),
+            tooltip: 'Chiudi app',
           ),
         ],
       ),
@@ -161,6 +163,8 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const ThemeSettingsCard(),
+                const SizedBox(height: 16),
+                const PrivacySettingsCard(),
                 const SizedBox(height: 16),
                 Text(
                   'Dati personali',
@@ -321,8 +325,8 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   onPressed: _confirmExit,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Esci'),
+                  icon: const Icon(Icons.power_settings_new),
+                  label: const Text('Chiudi app'),
                 ),
               ],
             ),
@@ -464,8 +468,14 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
   Future<void> _exportBackup() async {
     if (_isExportingBackup) return;
 
+    // Il file contiene dati sanitari: si propone una password (facoltativa).
+    final choice = await promptNewBackupPassword(context);
+    if (!mounted || choice == null) return;
+
     setState(() => _isExportingBackup = true);
-    final result = await ref.read(createExternalBackupProvider).call();
+    final result = await ref
+        .read(createExternalBackupProvider)
+        .call(password: choice.password);
     if (!mounted) return;
     setState(() => _isExportingBackup = false);
 
@@ -511,14 +521,19 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
     if (!mounted || !(confirmed ?? false)) return;
 
     setState(() => _isImportingBackup = true);
-    final result = await ref.read(importExternalBackupProvider).call();
+    final result = await ref
+        .read(importExternalBackupProvider)
+        .call(requestPassword: () => promptBackupPassword(context));
     if (!mounted) return;
     setState(() => _isImportingBackup = false);
 
     final message = switch (result.outcome) {
       BackupRestoreOutcome.success => 'Backup importato correttamente.',
       BackupRestoreOutcome.cancelled => 'Importazione annullata.',
-      BackupRestoreOutcome.failure => 'Impossibile importare il backup.',
+      BackupRestoreOutcome.failure =>
+        result.failureReason == BackupRestoreFailureReason.wrongPassword
+            ? 'Password errata o backup danneggiato.'
+            : 'Impossibile importare il backup.',
     };
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
@@ -529,8 +544,10 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Esci da Forge'),
-        content: const Text('Vuoi chiudere l\'app?'),
+        title: const Text('Chiudi Forge'),
+        content: const Text(
+          'Vuoi chiudere l\'app? I tuoi dati restano salvati sul telefono.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -538,7 +555,7 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Esci'),
+            child: const Text('Chiudi'),
           ),
         ],
       ),

@@ -101,14 +101,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Piano settimanale'),
+      find.byKey(const ValueKey('home-plan-workout')),
       200,
       scrollable: find.byType(Scrollable),
     );
     await tester.pumpAndSettle();
     tester
         .widget<OutlinedButton>(
-          find.widgetWithText(OutlinedButton, 'Piano settimanale'),
+          find.byKey(const ValueKey('home-plan-workout')),
         )
         .onPressed!();
     await tester.pumpAndSettle();
@@ -832,14 +832,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Piano settimanale'),
+      find.byKey(const ValueKey('home-plan-workout')),
       200,
       scrollable: find.byType(Scrollable),
     );
     await tester.pumpAndSettle();
     tester
         .widget<OutlinedButton>(
-          find.widgetWithText(OutlinedButton, 'Piano settimanale'),
+          find.byKey(const ValueKey('home-plan-workout')),
         )
         .onPressed!();
     await tester.pumpAndSettle();

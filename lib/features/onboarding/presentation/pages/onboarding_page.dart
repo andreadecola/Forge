@@ -6,6 +6,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/validation/onboarding_validators.dart';
 import '../../../../data/backup/backup_providers.dart';
 import '../../../../data/backup/backup_restore_result.dart';
+import '../../../backup/presentation/backup_password_dialogs.dart';
 import '../../../../data/repositories/catalog_providers.dart';
 import '../../../../data/repositories/repository_providers.dart';
 import '../../../../domain/entities/equipment_item.dart';
@@ -143,7 +144,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
     final BackupRestoreResult result;
     try {
-      result = await ref.read(importExternalBackupProvider).call();
+      result = await ref
+          .read(importExternalBackupProvider)
+          .call(requestPassword: () => promptBackupPassword(context));
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -178,6 +181,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         'Il backup non è compatibile con questa versione di Forge.',
       BackupRestoreFailureReason.catalogMismatch =>
         'Il backup contiene esercizi non disponibili in questa installazione.',
+      BackupRestoreFailureReason.wrongPassword =>
+        'Password errata o backup danneggiato.',
+      BackupRestoreFailureReason.passwordRequired ||
       BackupRestoreFailureReason.invalidBackup ||
       BackupRestoreFailureReason.readFailure ||
       BackupRestoreFailureReason.restoreFailure ||

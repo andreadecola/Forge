@@ -1,3 +1,4 @@
+import 'backup_encryption.dart';
 import 'backup_export_service.dart';
 import 'backup_file_storage.dart';
 import 'backup_filename.dart';
@@ -20,7 +21,12 @@ class CreateExternalBackup {
   final BackupExportService exportService;
   final BackupFileStorage fileStorage;
 
-  Future<BackupSaveResult> call() async {
+  /// Con [password] non vuota il file è cifrato (AES-256-GCM); senza password
+  /// resta il JSON leggibile di sempre.
+  Future<BackupSaveResult> call({
+    String? password,
+    BackupEncryption encryption = const BackupEncryption(),
+  }) async {
     final exportResult = await exportService.export();
     if (!exportResult.isSuccess) {
       final reasons = exportResult.errors.map((e) => e.toString()).join('; ');
@@ -38,9 +44,21 @@ class CreateExternalBackup {
       exportResult.backup!.metadata.exportedAt,
     );
 
+    var content = exportResult.json!;
+    if (password != null && password.isNotEmpty) {
+      try {
+        content = await encryption.encrypt(content, password);
+      } on Object {
+        return BackupSaveResult.failure(
+          BackupSaveFailureReason.exportFailed,
+          'Cifratura del backup non riuscita.',
+        );
+      }
+    }
+
     return fileStorage.saveBackup(
       suggestedFileName: fileName,
-      content: exportResult.json!,
+      content: content,
     );
   }
 }

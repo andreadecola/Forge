@@ -19,6 +19,12 @@ final notificationPermissionStatusProvider =
           .getPermissionStatus();
     });
 
+/// `false` solo se Android richiede il permesso "Sveglie e promemoria" e non
+/// è stato concesso; `null` quando non è applicabile.
+final exactAlarmsAllowedProvider = FutureProvider<bool?>((ref) {
+  return ref.watch(exactAlarmGatewayProvider).canScheduleExact();
+});
+
 final notificationSettingsControllerProvider =
     Provider<NotificationSettingsController>(
       (ref) => NotificationSettingsController(ref),

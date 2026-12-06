@@ -448,6 +448,21 @@ gli eventuali dati manuali. Coordinamento con EVO-010.
   verifica visiva Android dei temi effettuata. Restano riscontro dell'utente,
   telefono reale e percorso TalkBack completo. Nessun commit/push.
 
+### EVO-016 — Privacy, blocco app e Home più chiara
+
+- **Stato:** In collaudo
+- **Priorità:** Alta
+- **Autorizzazione:** richiesta dell'utente del 06/12/2026 («fai tutto»).
+- Blocco opzionale dell'app con impronta/PIN del telefono, anteprima oscurata in
+  «App recenti», dati di salute nascosti di default nella Home (occhio per
+  mostrarli), backup con password facoltativa (AES-256-GCM), `allowBackup=false`,
+  nome/icona/splash Forge, card Home semplificate, Progressi senza righe vuote,
+  «Esci» rinominato «Chiudi app». Schede del piano settimanale con il giorno nel nome.
+- **Escluso:** cifratura del database a riposo (SQLCipher), da valutare a parte.
+- Specifica, limiti e file: `Docs/PRIVACY_Blocco_App_E_Home.md`.
+- Da collaudare su telefono reale: sblocco biometrico/PIN, ritorno dal
+  background, anteprima in App recenti, esportazione/importazione con password.
+
 ## 3. Anomalie da correggere
 
 ### BUG-001 — Mancato aggiornamento del peso nella Home
@@ -610,7 +625,7 @@ decisione dell'utente. Non devono entrare nel piano di sviluppo attivo.
 | EVO-014 | Backup automatici locali | Esclusa |
 
 Gli identificativi restano riservati e non possono essere riutilizzati.
-Il successivo identificativo EVO disponibile è **EVO-016**.
+Il successivo identificativo EVO disponibile è **EVO-017**.
 
 ## 9. Ordine di sviluppo proposto
 

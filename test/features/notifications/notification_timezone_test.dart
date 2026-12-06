@@ -61,6 +61,23 @@ void main() {
     expect(result.timeZoneOffset, const Duration(hours: 2));
   });
 
+  for (final alias in ['GMT', 'UTC', 'Etc/UTC']) {
+    test(
+      'accetta l\'alias di fuso $alias (emulatori e fuso UTC manuale)',
+      () async {
+        final service = NotificationTimezoneService(
+          resolver: _FakeTimezoneResolver(alias),
+        );
+
+        expect(await service.initialize(), isTrue);
+        expect(service.usingFallback, isFalse);
+        final result = service.toLocalWallClock(DateTime(2026, 11, 24, 9));
+        expect(result.hour, 9);
+        expect(result.timeZoneOffset, Duration.zero);
+      },
+    );
+  }
+
   test(
     'timezone non risolvibile usa fallback controllato e non schedulabile',
     () async {

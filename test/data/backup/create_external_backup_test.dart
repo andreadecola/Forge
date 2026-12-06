@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forge/data/backup/backup_encryption.dart';
 import 'package:forge/data/backup/backup_export_service.dart';
 import 'package:forge/data/backup/backup_file_storage.dart';
 import 'package:forge/data/backup/backup_filename.dart';
@@ -212,6 +213,40 @@ void main() {
       BackupFilename.generate(exportResult.backup!.metadata.exportedAt),
     );
     expect(fakeStorage.lastFileName, endsWith('.json'));
+    expect(fakeStorage.lastContent, contains('Renée D\'Angelo'));
+  });
+
+  test('con password: il file salvato è cifrato (nessun dato in chiaro) e si '
+      'decifra con la stessa password nel JSON originale', () async {
+    final orchestrator = CreateExternalBackup(
+      exportService: exportService,
+      fileStorage: fakeStorage,
+    );
+    const encryption = BackupEncryption(iterations: 1000);
+
+    final result = await orchestrator.call(
+      password: 'password-lunga',
+      encryption: encryption,
+    );
+
+    expect(result.isSuccess, isTrue);
+    final saved = fakeStorage.lastContent!;
+    expect(BackupEncryption.isEncrypted(saved), isTrue);
+    expect(saved, isNot(contains('Renée')));
+    final plain = await encryption.decrypt(saved, 'password-lunga');
+    expect(plain, contains('Renée D\'Angelo'));
+    expect(fakeStorage.lastFileName, endsWith('.json'));
+  });
+
+  test('password vuota: stesso comportamento di prima, JSON in chiaro', () async {
+    final orchestrator = CreateExternalBackup(
+      exportService: exportService,
+      fileStorage: fakeStorage,
+    );
+
+    await orchestrator.call(password: '');
+
+    expect(BackupEncryption.isEncrypted(fakeStorage.lastContent!), isFalse);
     expect(fakeStorage.lastContent, contains('Renée D\'Angelo'));
   });
 

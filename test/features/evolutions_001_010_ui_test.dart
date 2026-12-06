@@ -167,7 +167,10 @@ void main() {
       await tap(tester, find.widgetWithText(FilledButton, 'Elimina'));
       expect(await repo.getWalkingSession(id), isNull);
       expect(find.text('Camminate completate: 0'), findsOneWidget);
-      expect(find.text('Passi registrati: Non disponibili'), findsOneWidget);
+      expect(
+        find.textContaining('Passi, distanza e variazione del peso'),
+        findsOneWidget,
+      );
       await disposeCleanly(tester);
     },
   );

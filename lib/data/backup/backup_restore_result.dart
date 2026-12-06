@@ -5,6 +5,8 @@ import 'models/backup_metadata.dart';
 /// valido" con "versione incompatibile" o "scrittura fallita".
 enum BackupRestoreFailureReason {
   readFailure('READ_FAILURE'),
+  passwordRequired('PASSWORD_REQUIRED'),
+  wrongPassword('WRONG_PASSWORD'),
   invalidBackup('INVALID_BACKUP'),
   incompatibleVersion('INCOMPATIBLE_VERSION'),
   catalogMismatch('CATALOG_MISMATCH'),

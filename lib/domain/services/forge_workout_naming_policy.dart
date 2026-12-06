@@ -1,3 +1,4 @@
+import '../../core/utils/italian_date_formatter.dart';
 import '../entities/workout_enums.dart';
 
 /// Nome default per una scheda persistita da un piano generato (Milestone
@@ -21,6 +22,17 @@ abstract final class ForgeWorkoutNamingPolicy {
     WorkoutType.cardio: 'Forge Cardio',
     WorkoutType.recovery: 'Forge Recupero',
   };
+
+  /// Nome per una scheda creata dal piano settimanale: il nome base più il
+  /// giorno previsto (es. "Forge Full Body · LUN 08/12"). Un piano di più
+  /// giorni crea una scheda per giorno: senza il giorno, le schede avrebbero
+  /// tutte lo stesso nome e non sarebbero distinguibili nella scelta della
+  /// scheda. Deterministico: nessun timestamp.
+  static String defaultNameForDay(WorkoutType workoutType, DateTime day) {
+    final dd = day.day.toString().padLeft(2, '0');
+    final mm = day.month.toString().padLeft(2, '0');
+    return '${defaultNameFor(workoutType)} · ${italianWeekdayShort(day)} $dd/$mm';
+  }
 
   /// Lancia per `WorkoutType.custom` (non generabile dal motore, stesso
   /// comportamento di `ForgeWorkoutTypePolicy.tierFor` — sezione 32): non

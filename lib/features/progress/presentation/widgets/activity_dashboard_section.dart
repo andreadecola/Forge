@@ -172,50 +172,71 @@ class ActivityDashboardSection extends ConsumerWidget {
                           '${c.workouts}',
                           compare(c.workouts, p.workouts),
                         ),
-                        metric(
-                          'Allenamenti pianificati svolti',
-                          '${c.completedPlannedWorkouts} / ${c.plannedWorkouts}',
-                          'Periodo precedente: ${p.completedPlannedWorkouts} / ${p.plannedWorkouts}',
-                        ),
+                        // Le righe senza alcun dato (né ora né nel periodo
+                        // precedente) non occupano spazio: restano solo quelle
+                        // che raccontano qualcosa.
+                        if (c.plannedWorkouts + p.plannedWorkouts > 0)
+                          metric(
+                            'Allenamenti pianificati svolti',
+                            '${c.completedPlannedWorkouts} / ${c.plannedWorkouts}',
+                            'Periodo precedente: ${p.completedPlannedWorkouts} / ${p.plannedWorkouts}',
+                          ),
                         metric(
                           'Minuti allenamento',
-                          (c.workoutSeconds / 60).toStringAsFixed(1),
-                          'Precedenti: ${(p.workoutSeconds / 60).toStringAsFixed(1)} · durata totale incluse pause',
+                          '${(c.workoutSeconds / 60).round()}',
+                          'Precedenti: ${(p.workoutSeconds / 60).round()} · durata totale incluse pause',
                         ),
                         metric(
                           'Camminate completate',
                           '${c.walks}',
                           compare(c.walks, p.walks),
                         ),
-                        metric(
-                          'Camminate pianificate svolte',
-                          '${c.completedPlannedWalks} / ${c.plannedWalks}',
-                          'Periodo precedente: ${p.completedPlannedWalks} / ${p.plannedWalks}',
-                        ),
-                        metric(
-                          'Minuti camminata',
-                          (c.walkSeconds / 60).toStringAsFixed(1),
-                          'Precedenti: ${(p.walkSeconds / 60).toStringAsFixed(1)} · tempo attivo',
-                        ),
-                        metric(
-                          'Passi registrati',
-                          c.steps?.toString() ?? 'Non disponibili',
-                          'Precedenti: ${p.steps ?? 'non disponibili'}',
-                        ),
-                        metric(
-                          'Distanza registrata',
-                          c.meters == null
-                              ? 'Non disponibile'
-                              : '${(c.meters! / 1000).toStringAsFixed(2)} km',
-                          'Precedente: ${p.meters == null ? 'non disponibile' : '${(p.meters! / 1000).toStringAsFixed(2)} km'}',
-                        ),
-                        metric(
-                          'Variazione peso nel periodo',
-                          c.weightChange == null
-                              ? 'Non disponibile'
-                              : '${c.weightChange! >= 0 ? '+' : ''}${c.weightChange!.toStringAsFixed(1)} kg',
-                          'Precedente: ${p.weightChange?.toStringAsFixed(1) ?? 'non disponibile'}${p.weightChange == null ? '' : ' kg'}',
-                        ),
+                        if (c.plannedWalks + p.plannedWalks > 0)
+                          metric(
+                            'Camminate pianificate svolte',
+                            '${c.completedPlannedWalks} / ${c.plannedWalks}',
+                            'Periodo precedente: ${p.completedPlannedWalks} / ${p.plannedWalks}',
+                          ),
+                        if (c.walkSeconds + p.walkSeconds > 0)
+                          metric(
+                            'Minuti camminata',
+                            '${(c.walkSeconds / 60).round()}',
+                            'Precedenti: ${(p.walkSeconds / 60).round()} · tempo attivo',
+                          ),
+                        if (c.steps != null || p.steps != null)
+                          metric(
+                            'Passi registrati',
+                            c.steps?.toString() ?? 'Non disponibili',
+                            'Precedenti: ${p.steps ?? 'non disponibili'}',
+                          ),
+                        if (c.meters != null || p.meters != null)
+                          metric(
+                            'Distanza registrata',
+                            c.meters == null
+                                ? 'Non disponibile'
+                                : '${(c.meters! / 1000).toStringAsFixed(2)} km',
+                            'Precedente: ${p.meters == null ? 'non disponibile' : '${(p.meters! / 1000).toStringAsFixed(2)} km'}',
+                          ),
+                        if (c.weightChange != null || p.weightChange != null)
+                          metric(
+                            'Variazione peso nel periodo',
+                            c.weightChange == null
+                                ? 'Non disponibile'
+                                : '${c.weightChange! >= 0 ? '+' : ''}${c.weightChange!.toStringAsFixed(1)} kg',
+                            'Precedente: ${p.weightChange?.toStringAsFixed(1) ?? 'non disponibile'}${p.weightChange == null ? '' : ' kg'}',
+                          ),
+                        if (c.steps == null &&
+                            p.steps == null &&
+                            c.meters == null &&
+                            p.meters == null &&
+                            c.weightChange == null &&
+                            p.weightChange == null)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 6),
+                            child: Text(
+                              'Passi, distanza e variazione del peso compariranno quando ci saranno dati registrati.',
+                            ),
+                          ),
                         const Text(
                           'Passi e distanza includono solo i valori registrati nelle camminate completate. La variazione del peso richiede almeno due misurazioni nel periodo. Le attività saltate o rinviate sono escluse dai pianificati.',
                         ),

@@ -1,5 +1,6 @@
 package com.forgeapp.forge
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity richiesta da local_auth per la finestra biometrica.
+class MainActivity : FlutterFragmentActivity()

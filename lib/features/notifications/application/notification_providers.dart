@@ -6,7 +6,9 @@ import '../../../data/repositories/catalog_providers.dart';
 import '../../../data/repositories/repository_providers.dart';
 import '../../../data/repositories/walking_session_providers.dart';
 import '../../../data/repositories/workout_session_providers.dart';
+import '../domain/exact_alarm_gateway.dart';
 import '../domain/local_notification_gateway.dart';
+import '../infrastructure/flutter_exact_alarm_gateway.dart';
 import '../domain/notification_permission_gateway.dart';
 import '../domain/notification_tap_event.dart';
 import '../infrastructure/device_timezone_resolver.dart';
@@ -47,6 +49,12 @@ final notificationPermissionGatewayProvider =
         plugin: ref.watch(localNotificationsPluginProvider),
       );
     });
+
+final exactAlarmGatewayProvider = Provider<ExactAlarmGateway>(
+  (ref) => FlutterExactAlarmGateway(
+    plugin: ref.watch(localNotificationsPluginProvider),
+  ),
+);
 
 final notificationTapEventBusProvider = Provider<NotificationTapEventBus>((
   ref,

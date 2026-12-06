@@ -53,6 +53,8 @@ void main() {
     );
     await profiles.saveProfile(profile);
     measurements = BodyMetricsRepositoryImpl(database.bodyMeasurementsDao);
+    // Questi test verificano i valori: la Home li nasconde di default.
+    await database.appSettingsDao.setValue('hideSensitiveValues', '0');
     reader = _BackupReader();
   });
 
@@ -101,6 +103,12 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
+    final details = find.text('Mostra dettagli');
+    if (details.evaluate().isNotEmpty) {
+      await tester.ensureVisible(details);
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+    }
   }
 
   void expectMetric(String label, String expected) {
@@ -116,7 +124,9 @@ void main() {
   void expectWeight(double? weight) {
     expectMetric(
       'Peso attuale',
-      weight == null ? 'Non disponibile' : '${weight.toStringAsFixed(1)} kg',
+      weight == null
+          ? 'Aggiungi il primo peso'
+          : '${weight.toStringAsFixed(1)} kg',
     );
     if (weight == null) {
       for (final label in [

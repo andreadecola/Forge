@@ -4,6 +4,7 @@ import '../../domain/entities/persist_generated_workout_request.dart';
 import '../../domain/entities/planned_activity.dart';
 import '../../domain/entities/planned_activity_enums.dart';
 import '../../domain/entities/weekly_plan_generation_proposal.dart';
+import '../../domain/services/forge_workout_naming_policy.dart';
 import '../../domain/use_cases/add_planned_activity.dart';
 import '../../domain/use_cases/persist_generated_workout.dart';
 import '../database/app_database.dart';
@@ -78,6 +79,11 @@ class WeeklyPlanGenerationRepository {
           PersistGeneratedWorkoutRequest(
             profileId: profileId,
             generationResult: generationResult,
+            // Una scheda per giorno: il giorno nel nome le rende distinguibili.
+            name: ForgeWorkoutNamingPolicy.defaultNameForDay(
+              result.plan!.plan.workoutType,
+              entry.scheduledDate,
+            ),
           ),
         );
         if (!persisted.success) {

@@ -66,4 +66,10 @@ Chiaro/Scuro/Sistema nel Profilo. La Home mette in primo piano le attività di
 oggi; sessioni, catalogo e Progressi riutilizzano dati e logica esistenti.
 Specifica, evidenze e limiti: [Restyling UX/UI](Docs/UX_UI_Restyling.md).
 
+Privacy: blocco opzionale dell'app con impronta o codice del telefono, dati di
+salute nascosti di default nella Home, backup JSON con password facoltativa
+(AES-256-GCM) e backup automatico di Android disattivato. Il database locale
+non è cifrato a riposo. Dettagli e limiti:
+[Privacy e blocco app](Docs/PRIVACY_Blocco_App_E_Home.md).
+
 

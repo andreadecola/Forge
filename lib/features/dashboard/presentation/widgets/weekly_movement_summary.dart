@@ -20,38 +20,41 @@ class WeeklyMovementSummary extends ConsumerWidget {
           )),
         )
         .when(
-          data: (summary) => Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'La tua settimana',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    (summary.workoutCount + summary.walkCount) == 0
-                        ? 'Organizza la settimana con i tempi più adatti a te.'
-                        : '${summary.completed} attività completate su ${(summary.workoutCount + summary.walkCount)} in programma',
-                  ),
-                  if ((summary.workoutCount + summary.walkCount) > 0) ...[
-                    const SizedBox(height: 12),
-                    Semantics(
-                      label:
-                          '${summary.completed} attività completate su ${(summary.workoutCount + summary.walkCount)}',
-                      child: LinearProgressIndicator(
-                        value:
-                            summary.completed /
-                            (summary.workoutCount + summary.walkCount),
-                      ),
+          // Settimana vuota: l'invito a organizzarla è già nella card «Oggi».
+          data: (summary) => (summary.workoutCount + summary.walkCount) == 0
+              ? const SizedBox.shrink()
+              : Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'La tua settimana',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          (summary.workoutCount + summary.walkCount) == 0
+                              ? 'Organizza la settimana con i tempi più adatti a te.'
+                              : '${summary.completed} attività completate su ${(summary.workoutCount + summary.walkCount)} in programma',
+                        ),
+                        if ((summary.workoutCount + summary.walkCount) > 0) ...[
+                          const SizedBox(height: 12),
+                          Semantics(
+                            label:
+                                '${summary.completed} attività completate su ${(summary.workoutCount + summary.walkCount)}',
+                            child: LinearProgressIndicator(
+                              value:
+                                  summary.completed /
+                                  (summary.workoutCount + summary.walkCount),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+                  ),
+                ),
           loading: () => const SizedBox.shrink(),
           error: (_, _) => const Text(
             'Il riepilogo settimanale non è disponibile. Puoi comunque avviare un’attività.',

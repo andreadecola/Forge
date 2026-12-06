@@ -159,6 +159,7 @@ void main() {
     );
     final workoutRepository = DriftWorkoutRepository(database);
     final createdWorkoutIds = <int>{};
+    final createdNames = <String>{};
     for (var i = 0; i < activityIds.length; i++) {
       final activity = await plannedActivityRepository.getById(activityIds[i]);
       expect(activity, isNotNull);
@@ -174,10 +175,14 @@ void main() {
       expect(workout, isNotNull);
       expect(workout!.status, WorkoutDefinitionStatus.ready);
       expect(workout.origin, WorkoutOrigin.forgeEngine);
+      createdNames.add(workout.name);
     }
     // Ogni voce ha creato un Workout distinto: nessuna condivisione
     // accidentale della stessa scheda tra giorni diversi.
     expect(createdWorkoutIds, hasLength(3));
+    // E ognuno ha un nome diverso (giorno nel nome), altrimenti nel
+    // selettore delle schede sarebbero indistinguibili.
+    expect(createdNames, hasLength(3));
 
     final walks = await database.camminateDao.getByProfile(profileId);
     expect(walks, isEmpty);

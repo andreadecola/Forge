@@ -252,6 +252,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(_addButtonFor('Esercizio livello avanzato'));
+
         await tester.tap(_addButtonFor('Esercizio livello avanzato'));
         await tester.pumpAndSettle();
 
@@ -287,6 +289,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(_addButtonFor('Esercizio livello avanzato'));
+
       await tester.tap(_addButtonFor('Esercizio livello avanzato'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, 'Annulla'));
@@ -316,6 +320,8 @@ void main() {
           find.widgetWithText(OutlinedButton, 'Aggiungi esercizio'),
         );
         await tester.pumpAndSettle();
+
+        await tester.ensureVisible(_addButtonFor('Esercizio livello avanzato'));
 
         await tester.tap(_addButtonFor('Esercizio livello avanzato'));
         await tester.pumpAndSettle();
@@ -459,6 +465,8 @@ void main() {
       expect(find.text('Aggiungi esercizio'), findsOneWidget);
       expect(find.text('Esercizio disponibile'), findsNothing);
       expect(find.text('1 esercizio nella scheda'), findsOneWidget);
+
+      await tester.ensureVisible(_addButtonFor('Esercizio livello avanzato'));
 
       await tester.tap(_addButtonFor('Esercizio livello avanzato'));
       await tester.pumpAndSettle();

@@ -33,7 +33,7 @@ class NotificationTimezoneService
     tz_data.initializeTimeZones();
     try {
       final identifier = await resolver.resolveIdentifier();
-      final location = tz.getLocation(identifier);
+      final location = _locationFor(identifier);
       tz.setLocalLocation(location);
       _identifier = identifier;
       _initialized = true;
@@ -60,7 +60,7 @@ class NotificationTimezoneService
       final identifier = await resolver.resolveIdentifier();
       if (!_usingFallback && identifier == _identifier) return true;
 
-      final location = tz.getLocation(identifier);
+      final location = _locationFor(identifier);
       tz.setLocalLocation(location);
       _identifier = identifier;
       _usingFallback = false;
@@ -73,6 +73,35 @@ class NotificationTimezoneService
       return false;
     }
   }
+
+  /// Il database `latest` del pacchetto timezone non contiene gli alias
+  /// "UTC" e "GMT", che Android restituisce per esempio su emulatori e su
+  /// dispositivi con fuso impostato manualmente a UTC: senza questa
+  /// normalizzazione ogni promemoria veniva rifiutato in silenzio.
+  static tz.Location _locationFor(String identifier) {
+    try {
+      return tz.getLocation(identifier);
+    } on Object {
+      if (_utcAliases.contains(identifier.trim().toUpperCase())) {
+        return tz.getLocation('Etc/UTC');
+      }
+      rethrow;
+    }
+  }
+
+  static const _utcAliases = {
+    'UTC',
+    'GMT',
+    'UCT',
+    'Z',
+    'ZULU',
+    'UNIVERSAL',
+    'GREENWICH',
+    'ETC/UCT',
+    'ETC/ZULU',
+    'ETC/UNIVERSAL',
+    'ETC/GREENWICH',
+  };
 
   tz.TZDateTime toLocalWallClock(DateTime scheduledAt) {
     if (!_initialized || _usingFallback) {
