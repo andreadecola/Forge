@@ -117,17 +117,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     tester
-        .widget<OutlinedButton>(
-          find.byKey(const ValueKey('home-plan-workout')),
-        )
+        .widget<OutlinedButton>(find.byKey(const ValueKey('home-plan-workout')))
         .onPressed!();
     await tester.pumpAndSettle();
   }
 
-  void openSheet(WidgetTester tester) {
-    tester
-        .widget<InkWell>(find.widgetWithText(InkWell, 'Genera con Forge'))
-        .onTap!();
+  /// «Genera con Forge» ora è nel menu della settimana.
+  Future<void> openSheet(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('week-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Genera la settimana con Forge'));
   }
 
   void tapGeneratePreview(WidgetTester tester) {
@@ -152,8 +151,10 @@ void main() {
     await pumpWeeklyPlan(tester, now: DateTime(2026, 9, 15));
     await tester.tap(find.byTooltip('Settimana precedente'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('week-menu')));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Genera con Forge'), findsNothing);
+    expect(find.text('Genera la settimana con Forge'), findsNothing);
 
     await disposeCleanly(tester);
   });
@@ -175,12 +176,16 @@ void main() {
       );
 
       await pumpWeeklyPlan(tester);
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+      tapGeneratePreview(tester);
+      await tester.pumpAndSettle();
 
       expect(
         find.textContaining('contiene già attività generate da Forge'),
         findsOneWidget,
       );
-      expect(find.widgetWithText(InkWell, 'Genera con Forge'), findsNothing);
+      expect(find.text('Conferma piano'), findsNothing);
 
       await disposeCleanly(tester);
     },
@@ -191,7 +196,7 @@ void main() {
     'Workout reali, nessuna sessione creata',
     (tester) async {
       await pumpWeeklyPlan(tester);
-      openSheet(tester);
+      await openSheet(tester);
       await tester.pumpAndSettle();
 
       tester
@@ -241,7 +246,7 @@ void main() {
     'annulla la preview: nessuna PlannedActivity né Workout persistiti',
     (tester) async {
       await pumpWeeklyPlan(tester);
-      openSheet(tester);
+      await openSheet(tester);
       await tester.pumpAndSettle();
       tapGeneratePreview(tester);
       await tester.pumpAndSettle();
@@ -279,7 +284,7 @@ void main() {
     tester,
   ) async {
     await pumpWeeklyPlan(tester);
-    openSheet(tester);
+    await openSheet(tester);
     await tester.pumpAndSettle();
     tester
         .widget<ChoiceChip>(
@@ -327,7 +332,7 @@ void main() {
     );
 
     await pumpWeeklyPlan(tester);
-    openSheet(tester);
+    await openSheet(tester);
     await tester.pumpAndSettle();
     tester
         .widget<ChoiceChip>(
@@ -395,7 +400,7 @@ void main() {
           )
           .onPressed!();
       await tester.pumpAndSettle();
-      openSheet(tester);
+      await openSheet(tester);
       await tester.pumpAndSettle();
       tapGeneratePreview(tester);
       await tester.pumpAndSettle();
@@ -424,7 +429,8 @@ void main() {
     },
   );
 
-  for (final manual in [false, true]) {
+  // Il percorso «Pianifica manualmente» non c'è più nella pagina.
+  for (final manual in [false]) {
     testWidgets(
       'EVO-004/006 piano misto ${manual ? 'manuale' : 'Forge'}: anteprima, conferma, riapertura',
       (tester) async {
@@ -464,7 +470,7 @@ void main() {
           await tester.ensureVisible(open);
           await tester.tap(open);
         } else {
-          openSheet(tester);
+          await openSheet(tester);
         }
         await tester.pumpAndSettle();
         if (manual) {
@@ -532,7 +538,7 @@ void main() {
         );
         await disposeCleanly(tester);
         await pumpWeeklyPlan(tester);
-        expect(find.text('Piano settimanale'), findsOneWidget);
+        expect(find.text('La mia settimana'), findsOneWidget);
         expect(
           await repository.getAllForProfile(profileId: profileId),
           hasLength(1),
@@ -546,7 +552,7 @@ void main() {
     'EVO-005 configurazione irrealizzabile non crea attività né schede',
     (tester) async {
       await pumpWeeklyPlan(tester);
-      openSheet(tester);
+      await openSheet(tester);
       await tester.pumpAndSettle();
       tester
           .widget<ChoiceChip>(
@@ -578,7 +584,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    openSheet(tester);
+    await openSheet(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     tapGeneratePreview(tester);
@@ -609,14 +615,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     tester
-        .widget<OutlinedButton>(
-          find.byKey(const ValueKey('home-plan-workout')),
-        )
+        .widget<OutlinedButton>(find.byKey(const ValueKey('home-plan-workout')))
         .onPressed!();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    openSheet(tester);
+    await openSheet(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 

@@ -1,22 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/routing/app_routes.dart';
 import '../../../../core/utils/italian_date_formatter.dart';
 import '../../../../data/repositories/forge_providers.dart' show clockProvider;
 import '../../../../data/repositories/repository_providers.dart';
 import '../../../../domain/entities/planned_activity.dart';
 import '../../../../domain/entities/planned_activity_enums.dart';
 import '../../../../domain/entities/weekly_plan_summary.dart';
+import '../../../../domain/services/training_path.dart';
 import '../../../../domain/services/weekly_planning_date_service.dart';
+import '../../../dashboard/presentation/widgets/today_planned_activities_card.dart';
 import '../../application/planned_activity_providers.dart';
+import '../../application/training_path_providers.dart';
+import '../../application/training_path_service.dart';
 import '../planned_activity_presentation.dart';
 import '../widgets/planned_activity_form.dart';
+import '../widgets/training_path_card.dart';
 import '../widgets/weekly_forge_generation_sheet.dart';
+import '../widgets/workout_picker_sheet.dart';
 
-/// Pianificazione manuale della settimana (Milestone 8.2): risponde a "cosa
-/// è previsto?", non avvia mai una sessione reale né genera nulla
-/// automaticamente (quello è M8.4/M8.5) — solo CRUD su `PlannedActivity`
-/// tramite l'infrastruttura già pronta dalla Milestone 8.1.
+const _weekdayNames = [
+  'Lunedì',
+  'Martedì',
+  'Mercoledì',
+  'Giovedì',
+  'Venerdì',
+  'Sabato',
+  'Domenica',
+];
+const _weekdayLetters = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
+
+/// La mia settimana: percorso a step in alto, striscia dei 7 giorni, sotto
+/// il giorno scelto con ciò che c'è da fare o i pulsanti per aggiungerlo.
+/// Una sola attività al giorno.
 class WeeklyPlanPage extends ConsumerStatefulWidget {
   const WeeklyPlanPage({super.key});
 
@@ -25,138 +43,958 @@ class WeeklyPlanPage extends ConsumerStatefulWidget {
 }
 
 class _WeeklyPlanPageState extends ConsumerState<WeeklyPlanPage> {
-  late DateTime _weekReference;
+  late DateTime _weekStart;
+  late DateTime _selectedDay;
+
+  DateTime get _today =>
+      WeeklyPlanningDateService.atMidnight(ref.read(clockProvider).now());
 
   @override
   void initState() {
     super.initState();
-    // Stato locale alla pagina, non persistito (sezione 40/61): non serve
-    // un provider Riverpod condiviso solo per ricordare quale settimana è
-    // visualizzata.
-    _weekReference = WeeklyPlanningDateService.initialPlanningWeek(
-      ref.read(clockProvider).now(),
+    // Di domenica si propone già la settimana successiva.
+    _weekStart = WeeklyPlanningDateService.weekStart(
+      WeeklyPlanningDateService.initialPlanningWeek(_today),
     );
+    _selectedDay = _today.isBefore(_weekStart) ? _weekStart : _today;
   }
 
-  void _goToPreviousWeek() {
+  void _showWeek(DateTime weekStart) {
     setState(() {
-      _weekReference = _weekReference.subtract(const Duration(days: 7));
-    });
-  }
-
-  void _goToNextWeek() {
-    setState(() {
-      _weekReference = _weekReference.add(const Duration(days: 7));
-    });
-  }
-
-  void _goToCurrentWeek() {
-    setState(() {
-      _weekReference = ref.read(clockProvider).now();
+      _weekStart = WeeklyPlanningDateService.weekStart(weekStart);
+      final today = _today;
+      final containsToday =
+          !today.isBefore(_weekStart) &&
+          today.isBefore(_weekStart.add(const Duration(days: 7)));
+      _selectedDay = containsToday ? today : _weekStart;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final profileAsync = ref.watch(currentProfileProvider);
+    final profileId = ref.watch(currentProfileProvider).valueOrNull?.id;
+    if (profileId == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('La mia settimana')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final path = ref.watch(trainingPathStateProvider(profileId)).valueOrNull;
+    final weekEnd = WeeklyPlanningDateService.weekEnd(_weekStart);
+    final isPastWeek = weekEnd.isBefore(_today);
+    final activities =
+        ref
+            .watch(
+              plannedActivitiesForWeekProvider((
+                profileId: profileId,
+                weekReference: _weekStart,
+              )),
+            )
+            .valueOrNull ??
+        const <PlannedActivity>[];
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Piano settimanale')),
-      body: profileAsync.when(
-        data: (profile) => profile == null
-            ? const Center(child: Text('Completa prima l\'onboarding.'))
-            : _WeeklyPlanBody(
-                profileId: profile.id!,
-                weekReference: _weekReference,
-                onPreviousWeek: _goToPreviousWeek,
-                onNextWeek: _goToNextWeek,
-                onCurrentWeek: _goToCurrentWeek,
+      appBar: AppBar(
+        title: const Text('La mia settimana'),
+        actions: [
+          PopupMenuButton<_WeekMenu>(
+            key: const ValueKey('week-menu'),
+            tooltip: 'Altre azioni',
+            onSelected: (action) =>
+                _onMenu(action, profileId, activities, isPastWeek),
+            itemBuilder: (context) => [
+              if (!isPastWeek)
+                const PopupMenuItem(
+                  value: _WeekMenu.copyLastWeek,
+                  child: Text('Copia dalla settimana scorsa'),
+                ),
+              if (!isPastWeek)
+                const PopupMenuItem(
+                  value: _WeekMenu.clearWeek,
+                  child: Text('Svuota i giorni da fare'),
+                ),
+              if (path == null && !isPastWeek)
+                const PopupMenuItem(
+                  value: _WeekMenu.forge,
+                  child: Text('Genera la settimana con Forge'),
+                ),
+            ],
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          TrainingPathCard(profileId: profileId),
+          const SizedBox(height: 12),
+          _WeekHeader(
+            weekStart: _weekStart,
+            weekEnd: weekEnd,
+            isCurrentWeek:
+                _weekStart == WeeklyPlanningDateService.weekStart(_today),
+            onPrevious: () =>
+                _showWeek(_weekStart.subtract(const Duration(days: 7))),
+            onNext: () => _showWeek(_weekStart.add(const Duration(days: 7))),
+            onToday: () => _showWeek(_today),
+          ),
+          const SizedBox(height: 8),
+          _DayStrip(
+            weekStart: _weekStart,
+            today: _today,
+            selected: _selectedDay,
+            activities: activities,
+            onSelect: (day) => setState(() => _selectedDay = day),
+          ),
+          const SizedBox(height: 12),
+          _DayPanel(
+            profileId: profileId,
+            day: _selectedDay,
+            today: _today,
+            weekStart: _weekStart,
+            weekActivities: activities,
+            path: path,
+          ),
+          const SizedBox(height: 12),
+          _WeeklySummaryCard(
+            profileId: profileId,
+            weekReference: _weekStart,
+            weekStart: _weekStart,
+            weekEnd: weekEnd,
+            today: _today,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _onMenu(
+    _WeekMenu action,
+    int profileId,
+    List<PlannedActivity> activities,
+    bool isPastWeek,
+  ) async {
+    switch (action) {
+      case _WeekMenu.forge:
+        await showWeeklyForgeGenerationSheet(
+          context,
+          profileId: profileId,
+          weekReference: _weekStart,
+        );
+      case _WeekMenu.copyLastWeek:
+        await _copyLastWeek(profileId, activities);
+      case _WeekMenu.clearWeek:
+        await _clearWeek(activities);
+    }
+  }
+
+  Future<void> _copyLastWeek(
+    int profileId,
+    List<PlannedActivity> current,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final previousStart = _weekStart.subtract(const Duration(days: 7));
+    final previous = await ref
+        .read(plannedActivityRepositoryProvider)
+        .getForWeek(
+          profileId: profileId,
+          weekStart: previousStart,
+          weekEnd: WeeklyPlanningDateService.weekEnd(previousStart),
+        );
+    final busy = current.map((a) => a.scheduledDate).toSet();
+    final controller = ref.read(plannedActivityControllerProvider);
+    var copied = 0;
+    for (final a in previous) {
+      final day = WeeklyPlanningDateService.atMidnight(
+        a.scheduledDate.add(const Duration(days: 7)),
+      );
+      if (day.isBefore(_today) || busy.contains(day)) continue;
+      try {
+        await controller.addPlannedActivity(
+          PlannedActivity(
+            profileId: profileId,
+            scheduledDate: day,
+            type: a.type,
+            workoutId: a.workoutId,
+            plannedDurationMinutes: a.plannedDurationMinutes,
+            origin: PlannedActivityOrigin.user,
+            notes: a.notes,
+          ),
+        );
+        busy.add(day);
+        copied++;
+      } on ArgumentError {
+        // Attività non più valida (es. scheda eliminata): si salta.
+      }
+    }
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            copied == 0
+                ? 'Niente da copiare nei giorni liberi'
+                : copied == 1
+                ? '1 attività copiata'
+                : '$copied attività copiate',
+          ),
+        ),
+      );
+  }
+
+  Future<void> _clearWeek(List<PlannedActivity> activities) async {
+    final removable = activities
+        .where(
+          (a) =>
+              !a.scheduledDate.isBefore(_today) &&
+              a.workoutSessionId == null &&
+              a.walkingSessionId == null,
+        )
+        .toList();
+    final messenger = ScaffoldMessenger.of(context);
+    if (removable.isEmpty) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(content: Text('Nessuna attività da togliere')),
+        );
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Svuotare i giorni da fare?'),
+        content: Text(
+          'Verranno tolte ${removable.length} attività da oggi in poi. '
+          'Quelle già fatte o in corso restano.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Annulla'),
+          ),
+          TextButton(
+            key: const ValueKey('clear-week-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Svuota'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final controller = ref.read(plannedActivityControllerProvider);
+    for (final a in removable) {
+      try {
+        await controller.deletePlannedActivity(a.id!);
+      } on ArgumentError {
+        // Una sessione appena collegata: resta.
+      }
+    }
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(const SnackBar(content: Text('Settimana svuotata')));
+  }
+}
+
+enum _WeekMenu { copyLastWeek, clearWeek, forge }
+
+class _WeekHeader extends StatelessWidget {
+  const _WeekHeader({
+    required this.weekStart,
+    required this.weekEnd,
+    required this.isCurrentWeek,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onToday,
+  });
+
+  final DateTime weekStart;
+  final DateTime weekEnd;
+  final bool isCurrentWeek;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+  final VoidCallback onToday;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left),
+          tooltip: 'Settimana precedente',
+          onPressed: onPrevious,
+        ),
+        Expanded(
+          child: Column(
+            children: [
+              Text(
+                formatItalianWeekRange(weekStart, weekEnd),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Errore: $error')),
+              if (!isCurrentWeek)
+                TextButton(
+                  key: const ValueKey('week-today'),
+                  onPressed: onToday,
+                  child: const Text('Torna a questa settimana'),
+                ),
+            ],
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.chevron_right),
+          tooltip: 'Settimana successiva',
+          onPressed: onNext,
+        ),
+      ],
+    );
+  }
+}
+
+/// Sette pallini, uno per giorno, con l'icona di cosa è previsto.
+class _DayStrip extends ConsumerWidget {
+  const _DayStrip({
+    required this.weekStart,
+    required this.today,
+    required this.selected,
+    required this.activities,
+    required this.onSelect,
+  });
+
+  final DateTime weekStart;
+  final DateTime today;
+  final DateTime selected;
+  final List<PlannedActivity> activities;
+  final ValueChanged<DateTime> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        for (var i = 0; i < 7; i++)
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final day = WeeklyPlanningDateService.atMidnight(
+                  DateTime(weekStart.year, weekStart.month, weekStart.day + i),
+                );
+                final dayActivities = activities
+                    .where((a) => a.scheduledDate == day)
+                    .toList();
+                final activity = dayActivities.firstOrNull;
+                final state = activity == null
+                    ? null
+                    : PlannedActivityPresentation.displayState(ref, activity);
+                final isSelected = day == selected;
+                final isToday = day == today;
+                final done = state == PlannedActivityDisplayState.completed;
+                final skipped =
+                    state == PlannedActivityDisplayState.skipped ||
+                    state == PlannedActivityDisplayState.postponed;
+                return Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label:
+                      '${_weekdayNames[i]} ${day.day}'
+                      '${activity == null ? ', libero' : ', ${PlannedActivityPresentation.title(activity.type)}'}'
+                      '${done ? ', fatto' : ''}',
+                  child: InkWell(
+                    key: ValueKey('day-${i + 1}'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => onSelect(day),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        children: [
+                          Text(
+                            _weekdayLetters[i],
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  fontWeight: isToday
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                  color: isToday ? scheme.primary : null,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isSelected
+                                  ? scheme.primary
+                                  : done
+                                  ? scheme.secondaryContainer
+                                  : scheme.surfaceContainerHighest,
+                              border: isToday && !isSelected
+                                  ? Border.all(color: scheme.primary, width: 2)
+                                  : null,
+                            ),
+                            child: Center(
+                              child: activity == null
+                                  ? Text(
+                                      '${day.day}',
+                                      style: TextStyle(
+                                        color: isSelected
+                                            ? scheme.onPrimary
+                                            : scheme.onSurfaceVariant,
+                                      ),
+                                    )
+                                  : Icon(
+                                      done
+                                          ? Icons.check
+                                          : PlannedActivityPresentation.icon(
+                                              activity.type,
+                                            ),
+                                      size: 20,
+                                      color: isSelected
+                                          ? scheme.onPrimary
+                                          : skipped
+                                          ? scheme.outline
+                                          : scheme.onSurface,
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            activity == null ? '' : '${day.day}',
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Il giorno scelto: cosa c'è da fare e le azioni, oppure i pulsanti per
+/// aggiungere un'attività.
+class _DayPanel extends ConsumerWidget {
+  const _DayPanel({
+    required this.profileId,
+    required this.day,
+    required this.today,
+    required this.weekStart,
+    required this.weekActivities,
+    required this.path,
+  });
+
+  final int profileId;
+  final DateTime day;
+  final DateTime today;
+  final DateTime weekStart;
+  final List<PlannedActivity> weekActivities;
+  final TrainingPathState? path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dayActivities = weekActivities
+        .where((a) => a.scheduledDate == day)
+        .toList();
+    final isToday = day == today;
+    final isPast = day.isBefore(today);
+    final restByPath =
+        path != null &&
+        TrainingPath.layout(
+              path!.trainingStep,
+              path!.preferredDays,
+            )[day.weekday]!.kind ==
+            TrainingDayKind.rest;
+
+    return Card(
+      key: const ValueKey('day-panel'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${_weekdayNames[day.weekday - 1]} ${formatItalianDate(day)}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                if (isToday)
+                  const Chip(
+                    label: Text('Oggi'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (dayActivities.isEmpty) ...[
+              if (isPast)
+                const Text('Nessuna attività in questo giorno.')
+              else ...[
+                Text(
+                  restByPath
+                      ? 'Giorno di riposo nel tuo percorso. Se vuoi, aggiungi '
+                            'comunque qualcosa:'
+                      : 'Giorno libero. Cosa vuoi fare?',
+                  key: const ValueKey('day-empty'),
+                ),
+                const SizedBox(height: 12),
+                _QuickAdd(profileId: profileId, day: day),
+              ],
+            ] else
+              for (final activity in dayActivities)
+                _ActivityView(
+                  profileId: profileId,
+                  activity: activity,
+                  isToday: isToday,
+                  weekStart: weekStart,
+                  weekActivities: weekActivities,
+                  today: today,
+                ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _WeeklyPlanBody extends ConsumerWidget {
-  const _WeeklyPlanBody({
-    required this.profileId,
-    required this.weekReference,
-    required this.onPreviousWeek,
-    required this.onNextWeek,
-    required this.onCurrentWeek,
-  });
+class _QuickAdd extends ConsumerWidget {
+  const _QuickAdd({required this.profileId, required this.day});
 
   final int profileId;
-  final DateTime weekReference;
-  final VoidCallback onPreviousWeek;
-  final VoidCallback onNextWeek;
-  final VoidCallback onCurrentWeek;
+  final DateTime day;
+
+  Future<void> _add(
+    BuildContext context,
+    WidgetRef ref,
+    PlannedActivity activity,
+    String message,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(plannedActivityControllerProvider)
+          .addPlannedActivity(activity);
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } on ArgumentError catch (e) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(e.message.toString())));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final weekStart = WeeklyPlanningDateService.weekStart(weekReference);
-    final weekEnd = WeeklyPlanningDateService.weekEnd(weekReference);
-    final activitiesAsync = ref.watch(
-      plannedActivitiesForWeekProvider((
-        profileId: profileId,
-        weekReference: weekReference,
-      )),
-    );
-    final today = WeeklyPlanningDateService.atMidnight(
-      ref.watch(clockProvider).now(),
+    PlannedActivity base(PlannedActivityType type) => PlannedActivity(
+      profileId: profileId,
+      scheduledDate: day,
+      type: type,
+      origin: PlannedActivityOrigin.user,
     );
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        Row(
+          children: [
+            Expanded(
+              child: _BigButton(
+                key: const ValueKey('quick-add-workout'),
+                icon: Icons.fitness_center,
+                label: 'Allenamento',
+                onTap: () async {
+                  final workout = await showWorkoutPickerSheet(
+                    context,
+                    profileId: profileId,
+                  );
+                  if (workout == null || !context.mounted) return;
+                  await _add(
+                    context,
+                    ref,
+                    PlannedActivity(
+                      profileId: profileId,
+                      scheduledDate: day,
+                      type: PlannedActivityType.workout,
+                      workoutId: workout.id,
+                      origin: PlannedActivityOrigin.user,
+                    ),
+                    '«${workout.name}» aggiunto',
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _BigButton(
+                key: const ValueKey('quick-add-walk'),
+                icon: Icons.directions_walk,
+                label: 'Camminata',
+                onTap: () async {
+                  final minutes = await _pickWalkMinutes(context);
+                  if (minutes == null || !context.mounted) return;
+                  await _add(
+                    context,
+                    ref,
+                    PlannedActivity(
+                      profileId: profileId,
+                      scheduledDate: day,
+                      type: PlannedActivityType.walk,
+                      plannedDurationMinutes: minutes,
+                      origin: PlannedActivityOrigin.user,
+                    ),
+                    'Camminata da $minutes minuti aggiunta',
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _BigButton(
+                key: const ValueKey('quick-add-recovery'),
+                icon: Icons.self_improvement,
+                label: 'Riposo',
+                onTap: () => _add(
+                  context,
+                  ref,
+                  base(PlannedActivityType.recovery),
+                  'Giorno di riposo segnato',
+                ),
+              ),
+            ),
+          ],
+        ),
+        TextButton(
+          onPressed: () => context.push(AppRoutes.workoutReady),
+          child: const Text('Ti serve una scheda? Guarda le schede pronte'),
+        ),
+      ],
+    );
+  }
+}
+
+Future<int?> _pickWalkMinutes(BuildContext context) {
+  return showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Quanto vuoi camminare?',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in const [15, 20, 30, 45, 60])
+                ActionChip(
+                  key: ValueKey('walk-minutes-$m'),
+                  label: Text('$m min'),
+                  onPressed: () => Navigator.of(context).pop(m),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BigButton extends StatelessWidget {
+  const _BigButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.secondaryContainer,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    tooltip: 'Settimana precedente',
-                    onPressed: onPreviousWeek,
-                  ),
-                  Expanded(
-                    child: Text(
-                      formatItalianWeekRange(weekStart, weekEnd),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    tooltip: 'Settimana successiva',
-                    onPressed: onNextWeek,
-                  ),
-                ],
-              ),
-              TextButton(
-                onPressed: onCurrentWeek,
-                child: const Text('Vai alla settimana corrente'),
+              Icon(icon, color: scheme.onSecondaryContainer),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: scheme.onSecondaryContainer),
               ),
             ],
           ),
         ),
-        Expanded(
-          child: activitiesAsync.when(
-            data: (activities) => _WeekList(
-              profileId: profileId,
-              weekReference: weekReference,
-              weekStart: weekStart,
-              weekEnd: weekEnd,
-              activities: activities,
-              today: today,
-            ),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => const _ErrorState(),
+      ),
+    );
+  }
+}
+
+/// Un'attività del giorno con le sue azioni.
+class _ActivityView extends ConsumerWidget {
+  const _ActivityView({
+    required this.profileId,
+    required this.activity,
+    required this.isToday,
+    required this.weekStart,
+    required this.weekActivities,
+    required this.today,
+  });
+
+  final int profileId;
+  final PlannedActivity activity;
+  final bool isToday;
+  final DateTime weekStart;
+  final List<PlannedActivity> weekActivities;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = PlannedActivityPresentation.displayState(ref, activity);
+    final started =
+        state == PlannedActivityDisplayState.active ||
+        state == PlannedActivityDisplayState.completed;
+    final skipped =
+        state == PlannedActivityDisplayState.skipped ||
+        state == PlannedActivityDisplayState.postponed;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isToday && !skipped)
+          PlannedActivityActionTile(
+            profileId: profileId,
+            activity: activity,
+            prominent: true,
+          )
+        else
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(PlannedActivityPresentation.icon(activity.type)),
+            title: Text(PlannedActivityPresentation.title(activity.type)),
+            subtitle: PlannedActivityPresentation.subtitle(ref, activity),
           ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            if (!started)
+              TextButton.icon(
+                key: const ValueKey('activity-move'),
+                icon: const Icon(Icons.swap_horiz),
+                label: const Text('Sposta'),
+                onPressed: () => _move(context, ref),
+              ),
+            if (!started && !skipped)
+              TextButton.icon(
+                key: const ValueKey('activity-skip'),
+                icon: const Icon(Icons.redo),
+                label: const Text('Salta'),
+                onPressed: () => _status(
+                  context,
+                  ref,
+                  'Attività saltata',
+                  () => ref
+                      .read(plannedActivityControllerProvider)
+                      .skipPlannedActivity(activity.id!),
+                ),
+              ),
+            if (skipped)
+              TextButton.icon(
+                key: const ValueKey('activity-restore'),
+                icon: const Icon(Icons.undo),
+                label: const Text('Rimetti nel piano'),
+                onPressed: () => _status(
+                  context,
+                  ref,
+                  'Attività rimessa nel piano',
+                  () => ref
+                      .read(plannedActivityControllerProvider)
+                      .restorePlannedActivity(activity.id!),
+                ),
+              ),
+            if (!started)
+              TextButton.icon(
+                key: const ValueKey('activity-edit'),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Cambia'),
+                onPressed: () => showPlannedActivityForm(
+                  context,
+                  profileId: profileId,
+                  initialDate: activity.scheduledDate,
+                  existing: activity,
+                ),
+              ),
+            TextButton.icon(
+              key: const ValueKey('activity-delete'),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Togli'),
+              onPressed: () => _delete(context, ref),
+            ),
+          ],
         ),
       ],
+    );
+  }
+
+  Future<void> _status(
+    BuildContext context,
+    WidgetRef ref,
+    String message,
+    Future<void> Function() action,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } on ArgumentError catch (e) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(e.message.toString())));
+    }
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Togliere questa attività?'),
+        content: const Text('Il giorno tornerà libero.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Annulla'),
+          ),
+          TextButton(
+            key: const ValueKey('activity-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Togli'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await _status(
+      context,
+      ref,
+      'Attività tolta',
+      () => ref
+          .read(plannedActivityControllerProvider)
+          .deletePlannedActivity(activity.id!),
+    );
+  }
+
+  /// Sposta su un giorno libero della settimana (o un'altra data).
+  Future<void> _move(BuildContext context, WidgetRef ref) async {
+    final busy = weekActivities.map((a) => a.scheduledDate).toSet();
+    final freeDays = [
+      for (var i = 0; i < 7; i++)
+        WeeklyPlanningDateService.atMidnight(
+          DateTime(weekStart.year, weekStart.month, weekStart.day + i),
+        ),
+    ].where((d) => !d.isBefore(today) && !busy.contains(d)).toList();
+
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Sposta in un giorno libero',
+              style: Theme.of(sheetContext).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            if (freeDays.isEmpty)
+              const Text('Questa settimana non ci sono altri giorni liberi.')
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final d in freeDays)
+                    ActionChip(
+                      key: ValueKey('move-to-${d.weekday}'),
+                      label: Text('${_weekdayNames[d.weekday - 1]} ${d.day}'),
+                      onPressed: () => Navigator.of(sheetContext).pop(d),
+                    ),
+                ],
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_month),
+              label: const Text('Scegli un\'altra data'),
+              onPressed: () async {
+                final date = await showDatePicker(
+                  context: sheetContext,
+                  initialDate: activity.scheduledDate.isBefore(today)
+                      ? today
+                      : activity.scheduledDate,
+                  firstDate: today,
+                  lastDate: today.add(const Duration(days: 365)),
+                );
+                if (date != null && sheetContext.mounted) {
+                  Navigator.of(
+                    sheetContext,
+                  ).pop(WeeklyPlanningDateService.atMidnight(date));
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final sameDay = await ref
+        .read(plannedActivityRepositoryProvider)
+        .getForWeek(profileId: profileId, weekStart: picked, weekEnd: picked);
+    if (sameDay.any((a) => a.id != activity.id)) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'In quel giorno c\'è già un\'attività: una al giorno.',
+            ),
+          ),
+        );
+      return;
+    }
+    if (!context.mounted) return;
+    await _status(
+      context,
+      ref,
+      'Spostata a ${_weekdayNames[picked.weekday - 1].toLowerCase()} ${picked.day}',
+      () => ref
+          .read(plannedActivityControllerProvider)
+          .movePlannedActivity(activity: activity, newScheduledDate: picked),
     );
   }
 }
@@ -280,529 +1118,5 @@ class _WeeklySummaryCard extends ConsumerWidget {
       buffer.write(' · ${details.join(', ')}');
     }
     return buffer.toString();
-  }
-}
-
-/// Entry point "Genera con Forge" per la settimana (Milestone 8.4),
-/// distinto dal pulsante "Aggiungi" di ogni giorno (sezione 57): stesso
-/// stile di `_ForgeGeneratorEntryPoint` in `WorkoutListPage` (Milestone
-/// 5.5) — card evidenziata, non un FAB.
-class _ForgeWeekGeneratorEntryPoint extends StatelessWidget {
-  const _ForgeWeekGeneratorEntryPoint({
-    required this.profileId,
-    required this.weekReference,
-    required this.isPastWeek,
-    required this.hasForgeActivities,
-  });
-
-  final int profileId;
-  final DateTime weekReference;
-  final bool isPastWeek;
-  final bool hasForgeActivities;
-
-  @override
-  Widget build(BuildContext context) {
-    // Settimana interamente passata: nessuna generazione automatica ha
-    // senso qui (sezione 11/58) — l'entry point non viene proprio mostrato.
-    if (isPastWeek) return const SizedBox.shrink();
-
-    final colorScheme = Theme.of(context).colorScheme;
-    if (hasForgeActivities) {
-      // Sezione 32/33/34: strategia minima "blocca", non sostituire/
-      // duplicare silenziosamente — l'utente elimina manualmente le
-      // attività Forge esistenti (flusso già disponibile, Milestone 8.2)
-      // se vuole rigenerare.
-      return Card(
-        color: colorScheme.surfaceContainerHighest,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(Icons.bolt, color: colorScheme.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Questa settimana contiene già attività generate da '
-                  'Forge. Eliminale prima di generarne di nuove.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Card(
-      color: colorScheme.primaryContainer,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => showWeeklyForgeGenerationSheet(
-          context,
-          profileId: profileId,
-          weekReference: weekReference,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(Icons.bolt, color: colorScheme.onPrimaryContainer),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Genera con Forge',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      'Genera automaticamente allenamenti per questa '
-                      'settimana',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: colorScheme.onPrimaryContainer),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WeekList extends StatelessWidget {
-  const _WeekList({
-    required this.profileId,
-    required this.weekReference,
-    required this.weekStart,
-    required this.weekEnd,
-    required this.activities,
-    required this.today,
-  });
-
-  final int profileId;
-  final DateTime weekReference;
-  final DateTime weekStart;
-  final DateTime weekEnd;
-  final List<PlannedActivity> activities;
-  final DateTime today;
-
-  @override
-  Widget build(BuildContext context) {
-    // Colonna eager (non `ListView.builder`), deliberato: sempre esattamente
-    // 7 giorni, mai una lunga lista da virtualizzare — costruire tutte le
-    // card subito evita anche la loro comparsa/scomparsa lazy fuori dal
-    // cache extent, così ogni giorno resta raggiungibile scorrendo, senza
-    // sorprese sul montaggio degli elementi.
-    final days = List.generate(
-      DateTime.daysPerWeek,
-      (index) => weekStart.add(Duration(days: index)),
-    );
-    // Riepilogo e generatore Forge scorrono insieme ai giorni (Milestone
-    // 8.7): tenerli fissi fuori dallo scroll ha causato un overflow su
-    // schermi piccoli quando entrambe le card sono presenti
-    // contemporaneamente (verificato con un test dedicato) — un'unica
-    // area scrollabile evita il problema per costruzione, qualunque sia
-    // l'altezza combinata delle card.
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      child: Column(
-        children: [
-          _WeeklySummaryCard(
-            profileId: profileId,
-            weekReference: weekReference,
-            weekStart: weekStart,
-            weekEnd: weekEnd,
-            today: today,
-          ),
-          const SizedBox(height: 8),
-          _ForgeWeekGeneratorEntryPoint(
-            profileId: profileId,
-            weekReference: weekReference,
-            isPastWeek: weekEnd.isBefore(today),
-            hasForgeActivities: activities.any(
-              (activity) =>
-                  activity.origin == PlannedActivityOrigin.forgeEngine,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (!weekEnd.isBefore(today))
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.edit_calendar),
-                label: const Text('Pianifica manualmente'),
-                onPressed: () => showWeeklyForgeGenerationSheet(
-                  context,
-                  profileId: profileId,
-                  weekReference: weekReference,
-                  manualMode: true,
-                ),
-              ),
-            ),
-          for (final day in days)
-            _DayCard(
-              profileId: profileId,
-              day: day,
-              isToday: day == today,
-              activities: activities
-                  .where((activity) => activity.scheduledDate == day)
-                  .toList(),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DayCard extends ConsumerWidget {
-  const _DayCard({
-    required this.profileId,
-    required this.day,
-    required this.isToday,
-    required this.activities,
-  });
-
-  final int profileId;
-  final DateTime day;
-  final bool isToday;
-  final List<PlannedActivity> activities;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: isToday
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.secondary,
-                width: 2,
-              ),
-            )
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  italianWeekdayShort(day),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    formatItalianDate(day),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ),
-                if (isToday)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 4),
-                    child: Chip(
-                      label: Text('Oggi'),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  tooltip: 'Aggiungi attività',
-                  onPressed: () => showPlannedActivityForm(
-                    context,
-                    profileId: profileId,
-                    initialDate: day,
-                  ),
-                ),
-              ],
-            ),
-            if (activities.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    const Expanded(child: Text('Nessuna attività pianificata')),
-                    TextButton(
-                      onPressed: () => showPlannedActivityForm(
-                        context,
-                        profileId: profileId,
-                        initialDate: day,
-                      ),
-                      child: const Text('Aggiungi'),
-                    ),
-                  ],
-                ),
-              )
-            else
-              for (final activity in activities)
-                _ActivityTile(
-                  activity: activity,
-                  onTap: () => showPlannedActivityForm(
-                    context,
-                    profileId: profileId,
-                    initialDate: day,
-                    existing: activity,
-                  ),
-                  onDelete: () => _confirmDelete(context, ref, activity),
-                ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-Future<void> _confirmDelete(
-  BuildContext context,
-  WidgetRef ref,
-  PlannedActivity activity,
-) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Eliminare questa attività pianificata?'),
-      content: const Text('L\'operazione non può essere annullata.'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annulla'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Elimina'),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await ref
-        .read(plannedActivityControllerProvider)
-        .deletePlannedActivity(activity.id!);
-  } on ArgumentError catch (e) {
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(e.message.toString())));
-    return;
-  }
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(const SnackBar(content: Text('Attività rimossa')));
-}
-
-/// Azioni "Salta"/"Rinvia"/"Ripristina" (Milestone 8.6): stesso schema di
-/// [_confirmDelete] (conferma esplicita, feedback neutro, `ArgumentError`
-/// del dominio mostrato via SnackBar) — nessuna azione tenta mai di
-/// "completare comunque" un'operazione rifiutata dal dominio.
-Future<void> _runStatusAction(
-  BuildContext context,
-  WidgetRef ref, {
-  required String confirmTitle,
-  required String successMessage,
-  required Future<void> Function() action,
-}) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(confirmTitle),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annulla'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Conferma'),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await action();
-  } on ArgumentError catch (e) {
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(e.message.toString())));
-    return;
-  }
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(successMessage)));
-}
-
-/// Azione "Sposta" (Milestone 8.6, sezione 16/31): solo un nuovo
-/// `scheduledDate` — nessun form intero riaperto. Se l'attività era
-/// `SKIPPED`/`POSTPONED`, `UpdatePlannedActivity` la riporta a `PLANNED`
-/// (regola di dominio, non duplicata qui).
-Future<void> _moveActivity(
-  BuildContext context,
-  WidgetRef ref,
-  PlannedActivity activity,
-) async {
-  final picked = await showDatePicker(
-    context: context,
-    initialDate: activity.scheduledDate,
-    firstDate: DateTime(2000),
-    lastDate: DateTime(2100),
-  );
-  if (picked == null || !context.mounted) return;
-  final newDate = WeeklyPlanningDateService.atMidnight(picked);
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await ref
-        .read(plannedActivityControllerProvider)
-        .movePlannedActivity(activity: activity, newScheduledDate: newDate);
-  } on ArgumentError catch (e) {
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(e.message.toString())));
-    return;
-  }
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(const SnackBar(content: Text('Attività spostata')));
-}
-
-enum _ActivityMenuAction { move, skip, postpone, restore, delete }
-
-class _ActivityTile extends ConsumerWidget {
-  const _ActivityTile({
-    required this.activity,
-    required this.onTap,
-    required this.onDelete,
-  });
-
-  final PlannedActivity activity;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final displayState = PlannedActivityPresentation.displayState(
-      ref,
-      activity,
-    );
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(PlannedActivityPresentation.icon(activity.type)),
-      title: Text(PlannedActivityPresentation.title(activity.type)),
-      subtitle: PlannedActivityPresentation.subtitle(ref, activity),
-      onTap: onTap,
-      trailing: PopupMenuButton<_ActivityMenuAction>(
-        tooltip: 'Altre azioni',
-        onSelected: (action) => _onMenuAction(context, ref, action),
-        itemBuilder: (context) => [
-          const PopupMenuItem(
-            value: _ActivityMenuAction.move,
-            child: Text('Sposta'),
-          ),
-          // Sezione 13/14/25: "Salta"/"Rinvia" non sono mai offerte quando
-          // la sessione reale collegata è attiva o già completata — solo
-          // le azioni realmente valide per lo stato corrente compaiono.
-          if (displayState == PlannedActivityDisplayState.none) ...[
-            const PopupMenuItem(
-              value: _ActivityMenuAction.skip,
-              child: Text('Salta'),
-            ),
-            const PopupMenuItem(
-              value: _ActivityMenuAction.postpone,
-              child: Text('Rinvia'),
-            ),
-          ],
-          if (displayState == PlannedActivityDisplayState.skipped ||
-              displayState == PlannedActivityDisplayState.postponed)
-            const PopupMenuItem(
-              value: _ActivityMenuAction.restore,
-              child: Text('Ripristina nel piano'),
-            ),
-          const PopupMenuItem(
-            value: _ActivityMenuAction.delete,
-            child: Text('Elimina'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _onMenuAction(
-    BuildContext context,
-    WidgetRef ref,
-    _ActivityMenuAction action,
-  ) {
-    switch (action) {
-      case _ActivityMenuAction.move:
-        return _moveActivity(context, ref, activity);
-      case _ActivityMenuAction.skip:
-        return _runStatusAction(
-          context,
-          ref,
-          confirmTitle: 'Segnare questa attività come saltata?',
-          successMessage: 'Attività segnata come saltata',
-          action: () => ref
-              .read(plannedActivityControllerProvider)
-              .skipPlannedActivity(activity.id!),
-        );
-      case _ActivityMenuAction.postpone:
-        return _runStatusAction(
-          context,
-          ref,
-          confirmTitle: 'Rinviare questa attività?',
-          successMessage: 'Attività rinviata',
-          action: () => ref
-              .read(plannedActivityControllerProvider)
-              .postponePlannedActivity(activity.id!),
-        );
-      case _ActivityMenuAction.restore:
-        return _runStatusAction(
-          context,
-          ref,
-          confirmTitle: 'Ripristinare questa attività nel piano?',
-          successMessage: 'Attività ripristinata nel piano',
-          action: () => ref
-              .read(plannedActivityControllerProvider)
-              .restorePlannedActivity(activity.id!),
-        );
-      case _ActivityMenuAction.delete:
-        onDelete();
-        return Future.value();
-    }
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 40),
-            SizedBox(height: 16),
-            Text('Si è verificato un errore.', textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
   }
 }

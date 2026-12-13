@@ -382,7 +382,7 @@ void main() {
     await tester.tap(find.byTooltip('Apri piano settimanale'));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, 'Piano settimanale'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'La mia settimana'), findsOneWidget);
 
     await disposeCleanly(tester);
   });

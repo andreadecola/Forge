@@ -406,7 +406,13 @@ class AppDatabase extends _$AppDatabase {
         // Digiuno intermittente: tabella nuova. Il ramo `from < 2` termina
         // con `return` dopo createAll(), quindi qui non esiste ancora.
         await m.createTable(digiuniTable);
-        await m.createIndex(idxDigiuniProfiloInizio);
+        // L'indice si crea solo se manca: rende il passo ripetibile anche
+        // su database che hanno già la tabella.
+        final existing = await customSelect(
+          "SELECT 1 FROM sqlite_master WHERE type = 'index' "
+          "AND name = 'idx_digiuni_profilo_inizio'",
+        ).get();
+        if (existing.isEmpty) await m.createIndex(idxDigiuniProfiloInizio);
       }
     },
     beforeOpen: (details) async {

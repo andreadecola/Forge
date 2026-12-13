@@ -6,6 +6,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../data/repositories/repository_providers.dart';
 import '../../../../domain/entities/user_profile.dart';
 import '../../../fasting/presentation/fasting_home_card.dart';
+import '../../../weekly_plan/application/training_path_providers.dart';
 import '../../../training_plan/presentation/widgets/active_session_banner.dart';
 import '../../../walking/presentation/widgets/walking_entry_card.dart';
 import '../widgets/health_summary_card.dart';
@@ -73,6 +74,7 @@ class _DashboardBody extends StatelessWidget {
         const SizedBox(height: 16),
         WalkingEntryCard(profileId: profileId),
         const SizedBox(height: 16),
+        _TrainingPathAutoFill(profileId: profileId),
         FastingHomeCard(profileId: profileId),
         const SizedBox(height: 16),
         HealthSummaryCard(profile: profile),
@@ -108,5 +110,19 @@ class _DashboardBody extends StatelessWidget {
         const SizedBox(height: 16),
       ],
     );
+  }
+}
+
+/// Riempie in silenzio le settimane del percorso a step all'apertura della
+/// Home, così «Oggi» mostra già l'attività prevista.
+class _TrainingPathAutoFill extends ConsumerWidget {
+  const _TrainingPathAutoFill({required this.profileId});
+
+  final int profileId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(trainingPathStateProvider(profileId));
+    return const SizedBox.shrink();
   }
 }

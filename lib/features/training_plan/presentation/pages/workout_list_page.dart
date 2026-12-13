@@ -68,10 +68,6 @@ class WorkoutListPage extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: _ForgeGeneratorEntryPoint(),
             ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: _ReadyWorkoutsEntryPoint(),
-          ),
           Expanded(
             child: profileAsync.when(
               data: (profile) => profile?.id == null
@@ -145,15 +141,38 @@ class _WorkoutList extends ConsumerWidget {
     return workoutsAsync.when(
       data: (workouts) {
         if (workouts.isEmpty) {
-          return _EmptyState(
-            onCreate: () => context.push(AppRoutes.workoutNew),
+          // La card delle schede pronte scorre con il resto: fissa in alto
+          // toglieva spazio sugli schermi piccoli.
+          // Con lo schermo basso la card lascerebbe poco spazio ai pulsanti:
+          // resta comunque l'icona «Schede pronte» in alto.
+          return LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                Expanded(
+                  child: _EmptyState(
+                    onCreate: () => context.push(AppRoutes.workoutNew),
+                  ),
+                ),
+                if (constraints.maxHeight >= 520)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 88),
+                    child: _ReadyWorkoutsEntryPoint(),
+                  ),
+              ],
+            ),
           );
         }
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          itemCount: workouts.length,
+          itemCount: workouts.length + 1,
           itemBuilder: (context, index) {
-            final workout = workouts[index];
+            if (index == 0) {
+              return const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: _ReadyWorkoutsEntryPoint(),
+              );
+            }
+            final workout = workouts[index - 1];
             return WorkoutCard(
               workout: workout,
               onOpen: () =>

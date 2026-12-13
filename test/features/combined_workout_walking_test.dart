@@ -447,7 +447,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.text('Piano settimanale'), findsOneWidget);
+    expect(find.text('La mia settimana'), findsOneWidget);
     expect(find.text('23 – 29 novembre 2026'), findsOneWidget);
     await disposeCleanly(tester);
   });

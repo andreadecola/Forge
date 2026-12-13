@@ -506,6 +506,31 @@ gli eventuali dati manuali. Coordinamento con EVO-010.
   pronto) con scrittura atomica: poi si modifica, pianifica ed esegue come le
   altre. Nessuna modifica allo schema.
 
+### EVO-019 — La mia settimana e percorso a step
+
+- **Stato:** In collaudo
+- **Priorità:** Alta
+- **Autorizzazione:** richiesta dell'utente del 13/12/2026 («la programmazione
+  non è intuitiva, rivedi tutto»); scelte: percorso «a step» che sale con la
+  condizione fisica, una sola attività al giorno, Forge tenuto come aiuto.
+- Pagina `/plan` rifatta («La mia settimana»): striscia dei 7 giorni con icona
+  e stato, pannello del giorno scelto con aggiunta in un tocco (Allenamento,
+  Camminata, Riposo), azioni Sposta (solo giorni liberi), Salta/Rimetti nel
+  piano, Cambia, Togli; menu con «Copia dalla settimana scorsa», «Svuota i
+  giorni da fare» e, senza percorso, «Genera la settimana con Forge».
+  Rimosso il modulo «Pianifica manualmente».
+- Percorso a step (5 step: Partenza, Ritmo, Costanza, Forza, Avanzato): schede
+  dello step generate da Forge con l'attrezzatura del profilo, settimana
+  corrente e successiva riempite da sole (anche aprendo la Home) nei giorni
+  liberi, giorni preferiti per l'allenamento, camminate negli altri giorni.
+  Ciò che l'utente toglie non viene rimesso.
+- Consiglio sullo step: con l'80% delle attività fatte per 2 settimane propone
+  di salire; sotto il 40% per 2 settimane propone di scendere. Il cambio step
+  è sempre confermato dall'utente e rifà solo le settimane future non iniziate.
+- Stato del percorso nelle impostazioni locali (chiave `trainingPath`): non è
+  nel backup; schede e attività sì. Nessuna modifica allo schema.
+- Da valutare: tenere conto della fatica percepita registrata nelle serie.
+
 ## 3. Anomalie da correggere
 
 ### BUG-001 — Mancato aggiornamento del peso nella Home
