@@ -1,6 +1,7 @@
 import '../../domain/entities/biological_sex.dart';
 import '../../core/constants/activity_level.dart';
 import '../../domain/entities/equipment_item.dart';
+import '../../domain/entities/fasting_session.dart';
 import '../../domain/entities/persisted_session_timer_kind.dart';
 import '../../domain/entities/planned_activity_enums.dart';
 import '../../domain/entities/walking_session_status.dart';
@@ -42,8 +43,80 @@ class BackupValidator {
     _validatePlannedActivityInvariants(backup, issues);
     _validateNotificationSettings(backup, issues);
     _validateRequiredTimestamps(backup, issues);
+    _validateFastingSessions(backup, issues);
     await _validateExerciseCodes(backup, issues);
     return issues;
+  }
+
+  /// Digiuni: ID unici, profilo esistente, protocollo noto, durata e orari
+  /// coerenti, al massimo un digiuno in corso per profilo.
+  void _validateFastingSessions(
+    ForgeBackupV1 backup,
+    List<BackupValidationIssue> issues,
+  ) {
+    final data = backup.data;
+    final profileIds = data.profiles.map((p) => p.localId).toSet();
+    final seen = <int>{};
+    final activeByProfile = <int>{};
+    final knownProtocols = FastingProtocol.values.map((p) => p.code).toSet();
+    for (var i = 0; i < data.fastingSessions.length; i++) {
+      final f = data.fastingSessions[i];
+      final base = '\$.data.fastingSessions[$i]';
+      void add(BackupValidationIssueCode code, String field, String message) {
+        issues.add(
+          BackupValidationIssue(
+            code: code,
+            path: '$base.$field',
+            message: message,
+          ),
+        );
+      }
+
+      if (!seen.add(f.localId)) {
+        add(
+          BackupValidationIssueCode.duplicateLocalId,
+          'localId',
+          'localId ${f.localId} duplicato in \$.data.fastingSessions.',
+        );
+      }
+      if (!profileIds.contains(f.profileLocalId)) {
+        add(
+          BackupValidationIssueCode.danglingReference,
+          'profileLocalId',
+          'Profilo ${f.profileLocalId} assente da data.profiles.',
+        );
+      }
+      if (!knownProtocols.contains(f.protocol)) {
+        add(
+          BackupValidationIssueCode.unrecognizedEnumValue,
+          'protocol',
+          'Protocollo di digiuno sconosciuto: ${f.protocol}.',
+        );
+      }
+      if (f.targetMinutes < 60 ||
+          f.targetMinutes > FastingSession.maxTargetMinutes) {
+        add(
+          BackupValidationIssueCode.domainInvariantViolation,
+          'targetMinutes',
+          'Durata del digiuno fuori dai limiti (1 ora - 7 giorni).',
+        );
+      }
+      final endedAt = f.endedAt;
+      if (endedAt != null && endedAt.isBefore(f.startedAt)) {
+        add(
+          BackupValidationIssueCode.domainInvariantViolation,
+          'endedAt',
+          'La fine del digiuno precede l\'inizio.',
+        );
+      }
+      if (endedAt == null && !activeByProfile.add(f.profileLocalId)) {
+        add(
+          BackupValidationIssueCode.domainInvariantViolation,
+          'endedAt',
+          'Più di un digiuno in corso per lo stesso profilo.',
+        );
+      }
+    }
   }
 
   void _validateWorkoutLevels(

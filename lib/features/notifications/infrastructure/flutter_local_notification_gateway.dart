@@ -35,6 +35,17 @@ class FlutterLocalNotificationGateway
     ),
   );
 
+  /// Stesso canale, senza il pulsante "Rinvia" (es. fine del digiuno).
+  static const plainNotificationDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      NotificationChannelConfig.id,
+      NotificationChannelConfig.name,
+      channelDescription: NotificationChannelConfig.description,
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+    ),
+  );
+
   FlutterLocalNotificationGateway({
     required this.plugin,
     required this.timezoneInitializer,
@@ -114,7 +125,9 @@ class FlutterLocalNotificationGateway
       title: notification.title,
       body: notification.body,
       scheduledDate: scheduledDate,
-      notificationDetails: notificationDetails,
+      notificationDetails: notification.showSnoozeAction
+          ? notificationDetails
+          : plainNotificationDetails,
       androidScheduleMode: await _resolveScheduleMode(),
       payload: notification.payload,
     );

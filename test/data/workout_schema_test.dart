@@ -133,8 +133,8 @@ void main() {
     return rows.map((r) => r.read<String>('name')).toSet();
   }
 
-  test('schemaVersion è 14', () {
-    expect(database.schemaVersion, 14);
+  test('schemaVersion è 15', () {
+    expect(database.schemaVersion, 15);
   });
 
   test(

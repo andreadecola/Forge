@@ -96,7 +96,7 @@ void main() {
       final database = AppDatabase(NativeDatabase.opened(rawDb));
       addTearDown(database.close);
 
-    expect(database.schemaVersion, 14);
+      expect(database.schemaVersion, 15);
       expect((await database.userProfileDao.getCurrentProfile())!.name, 'Alex');
       expect(await database.sessioniAllenamentoDao.getById(1), isNotNull);
       expect(await database.select(database.camminateTable).get(), isEmpty);

@@ -157,7 +157,7 @@ void main() {
     final database = AppDatabase(NativeDatabase.opened(rawDb));
     addTearDown(database.close);
 
-    expect(database.schemaVersion, 14);
+    expect(database.schemaVersion, 15);
 
     // Dati legacy preservati.
     final legacyBody = await database.bodyMeasurementsDao.getById(1);

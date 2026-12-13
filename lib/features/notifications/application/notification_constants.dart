@@ -9,6 +9,7 @@ class NotificationChannelConfig {
 
 abstract final class NotificationPayloadTypes {
   static const plannedActivity = 'planned_activity';
+  static const fasting = 'fasting';
 }
 
 enum NotificationChannelImportance { defaultImportance }

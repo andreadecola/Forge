@@ -14,6 +14,7 @@ import '../../../../domain/entities/user_profile.dart';
 import '../../../../domain/services/body_progress_service.dart';
 import '../../../../domain/services/pressure_progress_service.dart';
 import '../../../pressure/application/pressure_providers.dart';
+import '../../../fasting/presentation/fasting_weight_card.dart';
 import '../../../weight/application/weight_providers.dart';
 import '../progress_metrics.dart';
 import '../widgets/progress_charts_section.dart';
@@ -122,6 +123,8 @@ class _ProgressPageBody extends ConsumerWidget {
               pressureMeasurements: pressureMeasurementsAsync,
               now: ref.watch(clockProvider).now(),
             ),
+            const SizedBox(height: 20),
+            FastingWeightCard(profileId: profileId),
             const SizedBox(height: 20),
             _QuickActionsCard(
               onAddBody: () => _showMeasurementForm(context, ref, profileId),

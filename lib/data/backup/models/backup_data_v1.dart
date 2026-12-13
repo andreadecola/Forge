@@ -1,5 +1,6 @@
 import 'backup_app_settings.dart';
 import 'backup_body_measurement.dart';
+import 'backup_fasting_session.dart';
 import 'backup_planned_activity.dart';
 import 'backup_pressure_measurement.dart';
 import 'backup_profile.dart';
@@ -28,6 +29,7 @@ class BackupDataV1 {
     required this.workoutSessionExercises,
     required this.walkingSessions,
     required this.plannedActivities,
+    this.fastingSessions = const [],
   });
 
   final List<BackupProfile> profiles;
@@ -41,6 +43,9 @@ class BackupDataV1 {
   final List<BackupSessionExercise> workoutSessionExercises;
   final List<BackupWalkingSession> walkingSessions;
   final List<BackupPlannedActivity> plannedActivities;
+
+  /// Digiuni (estensione opzionale di v1: assente nei backup precedenti).
+  final List<BackupFastingSession> fastingSessions;
 
   Map<String, dynamic> toJson() => {
     'profiles': profiles.map((e) => e.toJson()).toList(),
@@ -58,6 +63,7 @@ class BackupDataV1 {
         .toList(),
     'walkingSessions': walkingSessions.map((e) => e.toJson()).toList(),
     'plannedActivities': plannedActivities.map((e) => e.toJson()).toList(),
+    'fastingSessions': fastingSessions.map((e) => e.toJson()).toList(),
   };
 
   static BackupDataV1 fromJson(Map<String, dynamic> json, String path) {
@@ -108,6 +114,9 @@ class BackupDataV1 {
         'plannedActivities',
         BackupPlannedActivity.fromJson,
       ),
+      fastingSessions: json.containsKey('fastingSessions')
+          ? parseList('fastingSessions', BackupFastingSession.fromJson)
+          : const [],
     );
   }
 }

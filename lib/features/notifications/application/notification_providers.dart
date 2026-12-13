@@ -6,6 +6,7 @@ import '../../../data/repositories/catalog_providers.dart';
 import '../../../data/repositories/repository_providers.dart';
 import '../../../data/repositories/walking_session_providers.dart';
 import '../../../data/repositories/workout_session_providers.dart';
+import '../../fasting/application/fasting_providers.dart';
 import '../domain/exact_alarm_gateway.dart';
 import '../domain/local_notification_gateway.dart';
 import '../infrastructure/flutter_exact_alarm_gateway.dart';
@@ -92,6 +93,10 @@ final notificationLifecycleCoordinatorProvider =
         reminderSyncService: ref.read(
           plannedActivityReminderSyncServiceProvider,
         ),
+        extraReconcilers: [
+          (profileId) =>
+              ref.read(fastingReminderServiceProvider).sync(profileId),
+        ],
       );
       ref.onDispose(coordinator.dispose);
       return coordinator;

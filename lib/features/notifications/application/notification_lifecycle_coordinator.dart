@@ -15,6 +15,7 @@ class NotificationLifecycleCoordinator {
     required this.profileRepository,
     required this.timezoneService,
     required this.reminderSyncService,
+    this.extraReconcilers = const [],
   });
 
   final Future<NotificationBootstrapResult> Function() notificationBootstrap;
@@ -22,6 +23,10 @@ class NotificationLifecycleCoordinator {
   final ProfileRepository profileRepository;
   final NotificationTimezoneRefresher timezoneService;
   final PlannedActivityReminderReconciler reminderSyncService;
+
+  /// Altre proiezioni da ricostruire per il profilo (es. fine digiuno).
+  /// Non devono lanciare eccezioni.
+  final List<Future<void> Function(int profileId)> extraReconcilers;
 
   Future<void>? _inFlight;
   bool _rerunRequested = false;
@@ -138,5 +143,9 @@ class NotificationLifecycleCoordinator {
     await reminderSyncService.syncAllPlannedActivityReminders(
       profileId: profileId,
     );
+    for (final reconcile in extraReconcilers) {
+      if (_disposed) return;
+      await reconcile(profileId);
+    }
   }
 }

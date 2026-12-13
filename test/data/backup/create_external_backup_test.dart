@@ -238,17 +238,20 @@ void main() {
     expect(fakeStorage.lastFileName, endsWith('.json'));
   });
 
-  test('password vuota: stesso comportamento di prima, JSON in chiaro', () async {
-    final orchestrator = CreateExternalBackup(
-      exportService: exportService,
-      fileStorage: fakeStorage,
-    );
+  test(
+    'password vuota: stesso comportamento di prima, JSON in chiaro',
+    () async {
+      final orchestrator = CreateExternalBackup(
+        exportService: exportService,
+        fileStorage: fakeStorage,
+      );
 
-    await orchestrator.call(password: '');
+      await orchestrator.call(password: '');
 
-    expect(BackupEncryption.isEncrypted(fakeStorage.lastContent!), isFalse);
-    expect(fakeStorage.lastContent, contains('Renée D\'Angelo'));
-  });
+      expect(BackupEncryption.isEncrypted(fakeStorage.lastContent!), isFalse);
+      expect(fakeStorage.lastContent, contains('Renée D\'Angelo'));
+    },
+  );
 
   test('lo storage annullato dall\'utente produce un risultato cancelled, '
       'mai un\'eccezione (Backup.3, sezione 37)', () async {

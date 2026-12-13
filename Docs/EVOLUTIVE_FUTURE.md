@@ -463,6 +463,49 @@ gli eventuali dati manuali. Coordinamento con EVO-010.
 - Da collaudare su telefono reale: sblocco biometrico/PIN, ritorno dal
   background, anteprima in App recenti, esportazione/importazione con password.
 
+### EVO-017 — Digiuno intermittente
+
+- **Stato:** In collaudo
+- **Priorità:** Media
+- **Autorizzazione:** richiesta dell'utente del 13/12/2026, dopo analisi delle
+  app simili (Zero, Simple, Fastic, BodyFast): «fasi solo indicative, parti».
+- Card «Digiuno» nella Home (anello, fine prevista, Inizia/Termina) e pagina
+  dedicata `/fasting`: protocolli 12:12, 14:10, 16:8, 18:6, 20:4, OMAD e
+  personalizzato (1–72 h), «Ho già iniziato…», modifica di inizio, obiettivo e
+  fine, annullamento, storico modificabile, riepilogo (completati, giorni di
+  fila, media, più lungo).
+- Fasi del digiuno mostrate solo come indicative, con nota sulla variabilità.
+- Avviso di sicurezza al primo avvio (gravidanza, diabete, disturbi alimentari,
+  minori) e conferma oltre le 24 h; fine anticipata salvata come «interrotto».
+- Notifica «Digiuno completato» all'ora di fine, senza «Rinvia», riallineata ad
+  avvio, ripresa, ripristino e cambio impostazioni; rispetta interruttore e
+  permesso notifiche.
+- Dati: tabella `digiuni` (schema 15), inclusa nel backup come estensione
+  opzionale di v1 (`fastingSessions`): i backup precedenti restano importabili.
+- Seconda parte (13/12/2026, «vai avanti»): card «Digiuno e peso · 30 giorni»
+  nei Progressi (ore per giorno, obiettivi raggiunti, variazione di peso, senza
+  correlazioni), avviso chiudibile nella sessione di allenamento oltre 12 h di
+  digiuno, promemoria serale facoltativo «Ora di iniziare il digiuno» con
+  orario scelto (impostazione locale, non nel backup).
+- Rimandato: acqua.
+- Da collaudare su telefono reale: notifica di fine e promemoria serale con
+  risparmio energetico.
+
+### EVO-018 — Schede pronte
+
+- **Stato:** In collaudo
+- **Priorità:** Media
+- **Autorizzazione:** richiesta dell'utente del 13/12/2026 («dammi anche delle
+  schede pronte»).
+- Pagina `/workouts/ready` raggiungibile da «I tuoi allenamenti» (card e icona):
+  10 schede costruite sul catalogo v1 (Risveglio dolce, Total body principiante,
+  a corpo libero, con elastico, con manubri, Gambe e glutei, Parte alta con
+  manubri, Cardio a basso impatto, Core ed equilibrio, Stretching serale), filtri
+  per attrezzatura e livello, anteprima esercizi.
+- «Aggiungi ai miei allenamenti» copia la scheda (origine `SYSTEM`, stato
+  pronto) con scrittura atomica: poi si modifica, pianifica ed esegue come le
+  altre. Nessuna modifica allo schema.
+
 ## 3. Anomalie da correggere
 
 ### BUG-001 — Mancato aggiornamento del peso nella Home

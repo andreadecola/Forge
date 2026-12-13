@@ -210,6 +210,7 @@ class BackupRestoreService {
   /// `attrezzature`, ecc.) e `versioni_catalogo` non vengono mai toccati
   /// (sezione 44/73/100/101).
   Future<void> _clearUserData() async {
+    await database.delete(database.digiuniTable).go();
     await database.delete(database.attivitaPianificateTable).go();
     // CASCADE su sessioni_esercizi.
     await database.delete(database.sessioniAllenamentoTable).go();
@@ -477,6 +478,21 @@ class BackupRestoreService {
           );
     }
 
+    for (final f in data.fastingSessions) {
+      await database
+          .into(database.digiuniTable)
+          .insert(
+            DigiuniTableCompanion.insert(
+              idProfilo: mapping.profileIds[f.profileLocalId]!,
+              iniziatoIl: f.startedAt,
+              durataObiettivoMinuti: f.targetMinutes,
+              terminatoIl: Value(f.endedAt),
+              protocollo: f.protocol,
+              note: Value(f.notes),
+            ),
+          );
+    }
+
     return mapping;
   }
 
@@ -566,6 +582,11 @@ class BackupRestoreService {
       'plannedActivities',
       source.plannedActivities.length,
       restored.plannedActivities.length,
+    );
+    checkCount(
+      'fastingSessions',
+      source.fastingSessions.length,
+      restored.fastingSessions.length,
     );
 
     // Confronto semantico via mapping (sezione 51): ogni nuovo ID che

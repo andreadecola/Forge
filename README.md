@@ -72,4 +72,10 @@ salute nascosti di default nella Home, backup JSON con password facoltativa
 non è cifrato a riposo. Dettagli e limiti:
 [Privacy e blocco app](Docs/PRIVACY_Blocco_App_E_Home.md).
 
+Digiuno intermittente: card nella Home con anello e fine prevista, protocolli
+dal 12:12 all'OMAD o personalizzati, orari modificabili, storico e riepilogo,
+notifica «Digiuno completato». Le fasi sono solo indicative; al primo avvio
+compare un avviso di sicurezza. I digiuni sono inclusi nel backup (schema 15).
+Dettagli: EVO-017 in [Evolutive future](Docs/EVOLUTIVE_FUTURE.md).
+
 

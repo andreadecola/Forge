@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../data/repositories/repository_providers.dart';
 import '../../../../domain/entities/user_profile.dart';
+import '../../../fasting/presentation/fasting_home_card.dart';
 import '../../../training_plan/presentation/widgets/active_session_banner.dart';
 import '../../../walking/presentation/widgets/walking_entry_card.dart';
 import '../widgets/health_summary_card.dart';
@@ -71,6 +72,8 @@ class _DashboardBody extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         WalkingEntryCard(profileId: profileId),
+        const SizedBox(height: 16),
+        FastingHomeCard(profileId: profileId),
         const SizedBox(height: 16),
         HealthSummaryCard(profile: profile),
         const SizedBox(height: 16),

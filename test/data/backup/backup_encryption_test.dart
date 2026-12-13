@@ -51,11 +51,14 @@ void main() {
     expect(envelope['iterations'], 1000);
   });
 
-  test('due cifrature dello stesso testo sono diverse (sale e nonce)', () async {
-    final a = await _fast.encrypt(plain, 'password-lunga');
-    final b = await _fast.encrypt(plain, 'password-lunga');
-    expect(a, isNot(b));
-  });
+  test(
+    'due cifrature dello stesso testo sono diverse (sale e nonce)',
+    () async {
+      final a = await _fast.encrypt(plain, 'password-lunga');
+      final b = await _fast.encrypt(plain, 'password-lunga');
+      expect(a, isNot(b));
+    },
+  );
 
   test('password errata: errore dedicato, nessun contenuto', () async {
     final encrypted = await _fast.encrypt(plain, 'password-lunga');
@@ -87,10 +90,7 @@ void main() {
     final encrypted = await _fast.encrypt(plain, 'password-lunga');
     final envelope = jsonDecode(encrypted) as Map<String, dynamic>;
     await expectLater(
-      _fast.decrypt(
-        jsonEncode({...envelope, 'version': 99}),
-        'password-lunga',
-      ),
+      _fast.decrypt(jsonEncode({...envelope, 'version': 99}), 'password-lunga'),
       throwsA(isA<BackupEncryptionFormatException>()),
     );
     await expectLater(
@@ -125,19 +125,17 @@ void main() {
 
     test('password corretta: al restore arriva il JSON in chiaro', () async {
       final encrypted = await _fast.encrypt(plain, 'password-lunga');
-      await importer(encrypted).call(
-        requestPassword: () async => 'password-lunga',
-        encryption: _fast,
-      );
+      await importer(
+        encrypted,
+      ).call(requestPassword: () async => 'password-lunga', encryption: _fast);
       expect(restore.received, plain);
     });
 
     test('password errata: fallimento, il restore non parte', () async {
       final encrypted = await _fast.encrypt(plain, 'password-lunga');
-      final result = await importer(encrypted).call(
-        requestPassword: () async => 'altra-password',
-        encryption: _fast,
-      );
+      final result = await importer(
+        encrypted,
+      ).call(requestPassword: () async => 'altra-password', encryption: _fast);
       expect(result.isFailure, isTrue);
       expect(result.failureReason, BackupRestoreFailureReason.wrongPassword);
       expect(restore.received, isNull);

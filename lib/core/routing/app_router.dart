@@ -7,11 +7,13 @@ import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/equipment/presentation/pages/my_equipment_page.dart';
 import '../../features/exercises/presentation/pages/exercise_catalog_page.dart';
 import '../../features/exercises/presentation/pages/exercise_detail_page.dart';
+import '../../features/fasting/presentation/fasting_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/pressure/presentation/pages/pressure_page.dart';
 import '../../features/progress/presentation/pages/progress_page.dart';
 import '../../features/settings/presentation/pages/profile_page.dart';
 import '../../features/training_plan/presentation/pages/archived_workouts_page.dart';
+import '../../features/training_plan/presentation/pages/ready_workouts_page.dart';
 import '../../features/training_plan/presentation/pages/create_workout_page.dart';
 import '../../features/training_plan/presentation/pages/exercise_picker_page.dart';
 import '../../features/training_plan/presentation/pages/forge_generator_page.dart';
@@ -64,6 +66,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PressurePage(),
       ),
       GoRoute(
+        path: AppRoutes.fasting,
+        builder: (context, state) => const FastingPage(),
+      ),
+      GoRoute(
         path: AppRoutes.equipment,
         builder: (context, state) => const MyEquipmentPage(),
       ),
@@ -106,6 +112,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.workoutArchived,
         builder: (context, state) => const ArchivedWorkoutsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutReady,
+        builder: (context, state) => const ReadyWorkoutsPage(),
       ),
       // Devono precedere `workoutDetail` (`/workouts/:id`), stesso motivo
       // di `workoutArchived` sopra: con rotte piatte il primo match vince.

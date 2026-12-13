@@ -5,6 +5,7 @@ class ScheduledLocalNotification {
     required this.title,
     required this.body,
     this.payload,
+    this.showSnoozeAction = true,
   });
 
   final int id;
@@ -12,4 +13,8 @@ class ScheduledLocalNotification {
   final String title;
   final String body;
   final String? payload;
+
+  /// Pulsante "Rinvia": utile per i promemoria delle attività, non per la
+  /// fine di un digiuno.
+  final bool showSnoozeAction;
 }

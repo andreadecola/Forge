@@ -14661,6 +14661,485 @@ class AttivitaPianificateTableCompanion
   }
 }
 
+class $DigiuniTableTable extends DigiuniTable
+    with TableInfo<$DigiuniTableTable, DigiuniTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DigiuniTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _idProfiloMeta = const VerificationMeta(
+    'idProfilo',
+  );
+  @override
+  late final GeneratedColumn<int> idProfilo = GeneratedColumn<int>(
+    'id_profilo',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES profili_utente (id)',
+    ),
+  );
+  static const VerificationMeta _iniziatoIlMeta = const VerificationMeta(
+    'iniziatoIl',
+  );
+  @override
+  late final GeneratedColumn<DateTime> iniziatoIl = GeneratedColumn<DateTime>(
+    'iniziato_il',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durataObiettivoMinutiMeta =
+      const VerificationMeta('durataObiettivoMinuti');
+  @override
+  late final GeneratedColumn<int> durataObiettivoMinuti = GeneratedColumn<int>(
+    'durata_obiettivo_minuti',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _terminatoIlMeta = const VerificationMeta(
+    'terminatoIl',
+  );
+  @override
+  late final GeneratedColumn<DateTime> terminatoIl = GeneratedColumn<DateTime>(
+    'terminato_il',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _protocolloMeta = const VerificationMeta(
+    'protocollo',
+  );
+  @override
+  late final GeneratedColumn<String> protocollo = GeneratedColumn<String>(
+    'protocollo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    idProfilo,
+    iniziatoIl,
+    durataObiettivoMinuti,
+    terminatoIl,
+    protocollo,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'digiuni';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DigiuniTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('id_profilo')) {
+      context.handle(
+        _idProfiloMeta,
+        idProfilo.isAcceptableOrUnknown(data['id_profilo']!, _idProfiloMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_idProfiloMeta);
+    }
+    if (data.containsKey('iniziato_il')) {
+      context.handle(
+        _iniziatoIlMeta,
+        iniziatoIl.isAcceptableOrUnknown(data['iniziato_il']!, _iniziatoIlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iniziatoIlMeta);
+    }
+    if (data.containsKey('durata_obiettivo_minuti')) {
+      context.handle(
+        _durataObiettivoMinutiMeta,
+        durataObiettivoMinuti.isAcceptableOrUnknown(
+          data['durata_obiettivo_minuti']!,
+          _durataObiettivoMinutiMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durataObiettivoMinutiMeta);
+    }
+    if (data.containsKey('terminato_il')) {
+      context.handle(
+        _terminatoIlMeta,
+        terminatoIl.isAcceptableOrUnknown(
+          data['terminato_il']!,
+          _terminatoIlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('protocollo')) {
+      context.handle(
+        _protocolloMeta,
+        protocollo.isAcceptableOrUnknown(data['protocollo']!, _protocolloMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_protocolloMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DigiuniTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DigiuniTableData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      idProfilo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id_profilo'],
+      )!,
+      iniziatoIl: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}iniziato_il'],
+      )!,
+      durataObiettivoMinuti: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}durata_obiettivo_minuti'],
+      )!,
+      terminatoIl: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}terminato_il'],
+      ),
+      protocollo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}protocollo'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $DigiuniTableTable createAlias(String alias) {
+    return $DigiuniTableTable(attachedDatabase, alias);
+  }
+}
+
+class DigiuniTableData extends DataClass
+    implements Insertable<DigiuniTableData> {
+  final int id;
+  final int idProfilo;
+  final DateTime iniziatoIl;
+
+  /// Durata obiettivo in minuti (1 ora .. 7 giorni, validata dal dominio).
+  final int durataObiettivoMinuti;
+  final DateTime? terminatoIl;
+
+  /// Codice stabile di `FastingProtocol`.
+  final String protocollo;
+  final String? note;
+  const DigiuniTableData({
+    required this.id,
+    required this.idProfilo,
+    required this.iniziatoIl,
+    required this.durataObiettivoMinuti,
+    this.terminatoIl,
+    required this.protocollo,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['id_profilo'] = Variable<int>(idProfilo);
+    map['iniziato_il'] = Variable<DateTime>(iniziatoIl);
+    map['durata_obiettivo_minuti'] = Variable<int>(durataObiettivoMinuti);
+    if (!nullToAbsent || terminatoIl != null) {
+      map['terminato_il'] = Variable<DateTime>(terminatoIl);
+    }
+    map['protocollo'] = Variable<String>(protocollo);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  DigiuniTableCompanion toCompanion(bool nullToAbsent) {
+    return DigiuniTableCompanion(
+      id: Value(id),
+      idProfilo: Value(idProfilo),
+      iniziatoIl: Value(iniziatoIl),
+      durataObiettivoMinuti: Value(durataObiettivoMinuti),
+      terminatoIl: terminatoIl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(terminatoIl),
+      protocollo: Value(protocollo),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory DigiuniTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DigiuniTableData(
+      id: serializer.fromJson<int>(json['id']),
+      idProfilo: serializer.fromJson<int>(json['idProfilo']),
+      iniziatoIl: serializer.fromJson<DateTime>(json['iniziatoIl']),
+      durataObiettivoMinuti: serializer.fromJson<int>(
+        json['durataObiettivoMinuti'],
+      ),
+      terminatoIl: serializer.fromJson<DateTime?>(json['terminatoIl']),
+      protocollo: serializer.fromJson<String>(json['protocollo']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'idProfilo': serializer.toJson<int>(idProfilo),
+      'iniziatoIl': serializer.toJson<DateTime>(iniziatoIl),
+      'durataObiettivoMinuti': serializer.toJson<int>(durataObiettivoMinuti),
+      'terminatoIl': serializer.toJson<DateTime?>(terminatoIl),
+      'protocollo': serializer.toJson<String>(protocollo),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  DigiuniTableData copyWith({
+    int? id,
+    int? idProfilo,
+    DateTime? iniziatoIl,
+    int? durataObiettivoMinuti,
+    Value<DateTime?> terminatoIl = const Value.absent(),
+    String? protocollo,
+    Value<String?> note = const Value.absent(),
+  }) => DigiuniTableData(
+    id: id ?? this.id,
+    idProfilo: idProfilo ?? this.idProfilo,
+    iniziatoIl: iniziatoIl ?? this.iniziatoIl,
+    durataObiettivoMinuti: durataObiettivoMinuti ?? this.durataObiettivoMinuti,
+    terminatoIl: terminatoIl.present ? terminatoIl.value : this.terminatoIl,
+    protocollo: protocollo ?? this.protocollo,
+    note: note.present ? note.value : this.note,
+  );
+  DigiuniTableData copyWithCompanion(DigiuniTableCompanion data) {
+    return DigiuniTableData(
+      id: data.id.present ? data.id.value : this.id,
+      idProfilo: data.idProfilo.present ? data.idProfilo.value : this.idProfilo,
+      iniziatoIl: data.iniziatoIl.present
+          ? data.iniziatoIl.value
+          : this.iniziatoIl,
+      durataObiettivoMinuti: data.durataObiettivoMinuti.present
+          ? data.durataObiettivoMinuti.value
+          : this.durataObiettivoMinuti,
+      terminatoIl: data.terminatoIl.present
+          ? data.terminatoIl.value
+          : this.terminatoIl,
+      protocollo: data.protocollo.present
+          ? data.protocollo.value
+          : this.protocollo,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DigiuniTableData(')
+          ..write('id: $id, ')
+          ..write('idProfilo: $idProfilo, ')
+          ..write('iniziatoIl: $iniziatoIl, ')
+          ..write('durataObiettivoMinuti: $durataObiettivoMinuti, ')
+          ..write('terminatoIl: $terminatoIl, ')
+          ..write('protocollo: $protocollo, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    idProfilo,
+    iniziatoIl,
+    durataObiettivoMinuti,
+    terminatoIl,
+    protocollo,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DigiuniTableData &&
+          other.id == this.id &&
+          other.idProfilo == this.idProfilo &&
+          other.iniziatoIl == this.iniziatoIl &&
+          other.durataObiettivoMinuti == this.durataObiettivoMinuti &&
+          other.terminatoIl == this.terminatoIl &&
+          other.protocollo == this.protocollo &&
+          other.note == this.note);
+}
+
+class DigiuniTableCompanion extends UpdateCompanion<DigiuniTableData> {
+  final Value<int> id;
+  final Value<int> idProfilo;
+  final Value<DateTime> iniziatoIl;
+  final Value<int> durataObiettivoMinuti;
+  final Value<DateTime?> terminatoIl;
+  final Value<String> protocollo;
+  final Value<String?> note;
+  const DigiuniTableCompanion({
+    this.id = const Value.absent(),
+    this.idProfilo = const Value.absent(),
+    this.iniziatoIl = const Value.absent(),
+    this.durataObiettivoMinuti = const Value.absent(),
+    this.terminatoIl = const Value.absent(),
+    this.protocollo = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  DigiuniTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int idProfilo,
+    required DateTime iniziatoIl,
+    required int durataObiettivoMinuti,
+    this.terminatoIl = const Value.absent(),
+    required String protocollo,
+    this.note = const Value.absent(),
+  }) : idProfilo = Value(idProfilo),
+       iniziatoIl = Value(iniziatoIl),
+       durataObiettivoMinuti = Value(durataObiettivoMinuti),
+       protocollo = Value(protocollo);
+  static Insertable<DigiuniTableData> custom({
+    Expression<int>? id,
+    Expression<int>? idProfilo,
+    Expression<DateTime>? iniziatoIl,
+    Expression<int>? durataObiettivoMinuti,
+    Expression<DateTime>? terminatoIl,
+    Expression<String>? protocollo,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (idProfilo != null) 'id_profilo': idProfilo,
+      if (iniziatoIl != null) 'iniziato_il': iniziatoIl,
+      if (durataObiettivoMinuti != null)
+        'durata_obiettivo_minuti': durataObiettivoMinuti,
+      if (terminatoIl != null) 'terminato_il': terminatoIl,
+      if (protocollo != null) 'protocollo': protocollo,
+      if (note != null) 'note': note,
+    });
+  }
+
+  DigiuniTableCompanion copyWith({
+    Value<int>? id,
+    Value<int>? idProfilo,
+    Value<DateTime>? iniziatoIl,
+    Value<int>? durataObiettivoMinuti,
+    Value<DateTime?>? terminatoIl,
+    Value<String>? protocollo,
+    Value<String?>? note,
+  }) {
+    return DigiuniTableCompanion(
+      id: id ?? this.id,
+      idProfilo: idProfilo ?? this.idProfilo,
+      iniziatoIl: iniziatoIl ?? this.iniziatoIl,
+      durataObiettivoMinuti:
+          durataObiettivoMinuti ?? this.durataObiettivoMinuti,
+      terminatoIl: terminatoIl ?? this.terminatoIl,
+      protocollo: protocollo ?? this.protocollo,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (idProfilo.present) {
+      map['id_profilo'] = Variable<int>(idProfilo.value);
+    }
+    if (iniziatoIl.present) {
+      map['iniziato_il'] = Variable<DateTime>(iniziatoIl.value);
+    }
+    if (durataObiettivoMinuti.present) {
+      map['durata_obiettivo_minuti'] = Variable<int>(
+        durataObiettivoMinuti.value,
+      );
+    }
+    if (terminatoIl.present) {
+      map['terminato_il'] = Variable<DateTime>(terminatoIl.value);
+    }
+    if (protocollo.present) {
+      map['protocollo'] = Variable<String>(protocollo.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DigiuniTableCompanion(')
+          ..write('id: $id, ')
+          ..write('idProfilo: $idProfilo, ')
+          ..write('iniziatoIl: $iniziatoIl, ')
+          ..write('durataObiettivoMinuti: $durataObiettivoMinuti, ')
+          ..write('terminatoIl: $terminatoIl, ')
+          ..write('protocollo: $protocollo, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -14706,6 +15185,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SessioniEserciziTableTable(this);
   late final $AttivitaPianificateTableTable attivitaPianificateTable =
       $AttivitaPianificateTableTable(this);
+  late final $DigiuniTableTable digiuniTable = $DigiuniTableTable(this);
   late final Index idxMisurazioniCorporeeProfiloData = Index(
     'idx_misurazioni_corporee_profilo_data',
     'CREATE INDEX idx_misurazioni_corporee_profilo_data ON misurazioni_corporee (profile_id, measured_at)',
@@ -14802,6 +15282,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_attivita_pianificate_profilo_data',
     'CREATE INDEX idx_attivita_pianificate_profilo_data ON attivita_pianificate (id_profilo, data_pianificata)',
   );
+  late final Index idxDigiuniProfiloInizio = Index(
+    'idx_digiuni_profilo_inizio',
+    'CREATE INDEX idx_digiuni_profilo_inizio ON digiuni (id_profilo, iniziato_il)',
+  );
   late final AppSettingsDao appSettingsDao = AppSettingsDao(
     this as AppDatabase,
   );
@@ -14846,6 +15330,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final AttivitaPianificateDao attivitaPianificateDao =
       AttivitaPianificateDao(this as AppDatabase);
+  late final DigiuniDao digiuniDao = DigiuniDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14872,6 +15357,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     sessioniAllenamentoTable,
     sessioniEserciziTable,
     attivitaPianificateTable,
+    digiuniTable,
     idxMisurazioniCorporeeProfiloData,
     idxCamminateIdProfiloDataInizio,
     idxCamminateAttivaPerProfilo,
@@ -14896,6 +15382,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxSessioniEserciziIdSessione,
     idxSessioniEserciziIdAllenamentoEsercizio,
     idxAttivitaPianificateProfiloData,
+    idxDigiuniProfiloInizio,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -15318,6 +15805,24 @@ final class $$UserProfilesTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$DigiuniTableTable, List<DigiuniTableData>>
+  _digiuniTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.digiuniTable,
+    aliasName: 'profili_utente__id__digiuni__id_profilo',
+  );
+
+  $$DigiuniTableTableProcessedTableManager get digiuniTableRefs {
+    final manager = $$DigiuniTableTableTableManager(
+      $_db,
+      $_db.digiuniTable,
+    ).filter((f) => f.idProfilo.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_digiuniTableRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$UserProfilesTableTableFilterComposer
@@ -15573,6 +16078,31 @@ class $$UserProfilesTableTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> digiuniTableRefs(
+    Expression<bool> Function($$DigiuniTableTableFilterComposer f) f,
+  ) {
+    final $$DigiuniTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.digiuniTable,
+      getReferencedColumn: (t) => t.idProfilo,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DigiuniTableTableFilterComposer(
+            $db: $db,
+            $table: $db.digiuniTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -15894,6 +16424,31 @@ class $$UserProfilesTableTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> digiuniTableRefs<T extends Object>(
+    Expression<T> Function($$DigiuniTableTableAnnotationComposer a) f,
+  ) {
+    final $$DigiuniTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.digiuniTable,
+      getReferencedColumn: (t) => t.idProfilo,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DigiuniTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.digiuniTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$UserProfilesTableTableTableManager
@@ -15917,6 +16472,7 @@ class $$UserProfilesTableTableTableManager
             bool allenamentiTableRefs,
             bool sessioniAllenamentoTableRefs,
             bool attivitaPianificateTableRefs,
+            bool digiuniTableRefs,
           })
         > {
   $$UserProfilesTableTableTableManager(
@@ -16012,6 +16568,7 @@ class $$UserProfilesTableTableTableManager
                 allenamentiTableRefs = false,
                 sessioniAllenamentoTableRefs = false,
                 attivitaPianificateTableRefs = false,
+                digiuniTableRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -16026,6 +16583,7 @@ class $$UserProfilesTableTableTableManager
                       db.sessioniAllenamentoTable,
                     if (attivitaPianificateTableRefs)
                       db.attivitaPianificateTable,
+                    if (digiuniTableRefs) db.digiuniTable,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -16177,6 +16735,27 @@ class $$UserProfilesTableTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (digiuniTableRefs)
+                        await $_getPrefetchedData<
+                          UserProfilesTableData,
+                          $UserProfilesTableTable,
+                          DigiuniTableData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$UserProfilesTableTableReferences
+                              ._digiuniTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$UserProfilesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).digiuniTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.idProfilo == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -16205,6 +16784,7 @@ typedef $$UserProfilesTableTableProcessedTableManager =
         bool allenamentiTableRefs,
         bool sessioniAllenamentoTableRefs,
         bool attivitaPianificateTableRefs,
+        bool digiuniTableRefs,
       })
     >;
 typedef $$BodyMeasurementsTableTableCreateCompanionBuilder =
@@ -27872,6 +28452,366 @@ typedef $$AttivitaPianificateTableTableProcessedTableManager =
         bool idSessioneCamminata,
       })
     >;
+typedef $$DigiuniTableTableCreateCompanionBuilder =
+    DigiuniTableCompanion Function({
+      Value<int> id,
+      required int idProfilo,
+      required DateTime iniziatoIl,
+      required int durataObiettivoMinuti,
+      Value<DateTime?> terminatoIl,
+      required String protocollo,
+      Value<String?> note,
+    });
+typedef $$DigiuniTableTableUpdateCompanionBuilder =
+    DigiuniTableCompanion Function({
+      Value<int> id,
+      Value<int> idProfilo,
+      Value<DateTime> iniziatoIl,
+      Value<int> durataObiettivoMinuti,
+      Value<DateTime?> terminatoIl,
+      Value<String> protocollo,
+      Value<String?> note,
+    });
+
+final class $$DigiuniTableTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $DigiuniTableTable, DigiuniTableData> {
+  $$DigiuniTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $UserProfilesTableTable _idProfiloTable(_$AppDatabase db) => db
+      .userProfilesTable
+      .createAlias('digiuni__id_profilo__profili_utente__id');
+
+  $$UserProfilesTableTableProcessedTableManager get idProfilo {
+    final $_column = $_itemColumn<int>('id_profilo')!;
+
+    final manager = $$UserProfilesTableTableTableManager(
+      $_db,
+      $_db.userProfilesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_idProfiloTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DigiuniTableTableFilterComposer
+    extends Composer<_$AppDatabase, $DigiuniTableTable> {
+  $$DigiuniTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get iniziatoIl => $composableBuilder(
+    column: $table.iniziatoIl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durataObiettivoMinuti => $composableBuilder(
+    column: $table.durataObiettivoMinuti,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get terminatoIl => $composableBuilder(
+    column: $table.terminatoIl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get protocollo => $composableBuilder(
+    column: $table.protocollo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$UserProfilesTableTableFilterComposer get idProfilo {
+    final $$UserProfilesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.idProfilo,
+      referencedTable: $db.userProfilesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserProfilesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.userProfilesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DigiuniTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $DigiuniTableTable> {
+  $$DigiuniTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get iniziatoIl => $composableBuilder(
+    column: $table.iniziatoIl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durataObiettivoMinuti => $composableBuilder(
+    column: $table.durataObiettivoMinuti,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get terminatoIl => $composableBuilder(
+    column: $table.terminatoIl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get protocollo => $composableBuilder(
+    column: $table.protocollo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$UserProfilesTableTableOrderingComposer get idProfilo {
+    final $$UserProfilesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.idProfilo,
+      referencedTable: $db.userProfilesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserProfilesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.userProfilesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DigiuniTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DigiuniTableTable> {
+  $$DigiuniTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get iniziatoIl => $composableBuilder(
+    column: $table.iniziatoIl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durataObiettivoMinuti => $composableBuilder(
+    column: $table.durataObiettivoMinuti,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get terminatoIl => $composableBuilder(
+    column: $table.terminatoIl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get protocollo => $composableBuilder(
+    column: $table.protocollo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$UserProfilesTableTableAnnotationComposer get idProfilo {
+    final $$UserProfilesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.idProfilo,
+          referencedTable: $db.userProfilesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$UserProfilesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.userProfilesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$DigiuniTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DigiuniTableTable,
+          DigiuniTableData,
+          $$DigiuniTableTableFilterComposer,
+          $$DigiuniTableTableOrderingComposer,
+          $$DigiuniTableTableAnnotationComposer,
+          $$DigiuniTableTableCreateCompanionBuilder,
+          $$DigiuniTableTableUpdateCompanionBuilder,
+          (DigiuniTableData, $$DigiuniTableTableReferences),
+          DigiuniTableData,
+          PrefetchHooks Function({bool idProfilo})
+        > {
+  $$DigiuniTableTableTableManager(_$AppDatabase db, $DigiuniTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DigiuniTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DigiuniTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DigiuniTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> idProfilo = const Value.absent(),
+                Value<DateTime> iniziatoIl = const Value.absent(),
+                Value<int> durataObiettivoMinuti = const Value.absent(),
+                Value<DateTime?> terminatoIl = const Value.absent(),
+                Value<String> protocollo = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+              }) => DigiuniTableCompanion(
+                id: id,
+                idProfilo: idProfilo,
+                iniziatoIl: iniziatoIl,
+                durataObiettivoMinuti: durataObiettivoMinuti,
+                terminatoIl: terminatoIl,
+                protocollo: protocollo,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int idProfilo,
+                required DateTime iniziatoIl,
+                required int durataObiettivoMinuti,
+                Value<DateTime?> terminatoIl = const Value.absent(),
+                required String protocollo,
+                Value<String?> note = const Value.absent(),
+              }) => DigiuniTableCompanion.insert(
+                id: id,
+                idProfilo: idProfilo,
+                iniziatoIl: iniziatoIl,
+                durataObiettivoMinuti: durataObiettivoMinuti,
+                terminatoIl: terminatoIl,
+                protocollo: protocollo,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$DigiuniTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({idProfilo = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (idProfilo) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.idProfilo,
+                                referencedTable: $$DigiuniTableTableReferences
+                                    ._idProfiloTable(db),
+                                referencedColumn: $$DigiuniTableTableReferences
+                                    ._idProfiloTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DigiuniTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DigiuniTableTable,
+      DigiuniTableData,
+      $$DigiuniTableTableFilterComposer,
+      $$DigiuniTableTableOrderingComposer,
+      $$DigiuniTableTableAnnotationComposer,
+      $$DigiuniTableTableCreateCompanionBuilder,
+      $$DigiuniTableTableUpdateCompanionBuilder,
+      (DigiuniTableData, $$DigiuniTableTableReferences),
+      DigiuniTableData,
+      PrefetchHooks Function({bool idProfilo})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -27946,4 +28886,6 @@ class $AppDatabaseManager {
         _db,
         _db.attivitaPianificateTable,
       );
+  $$DigiuniTableTableTableManager get digiuniTable =>
+      $$DigiuniTableTableTableManager(_db, _db.digiuniTable);
 }

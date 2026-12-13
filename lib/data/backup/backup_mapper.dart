@@ -25,6 +25,7 @@ import 'models/backup_app_settings.dart';
 import 'models/backup_body_measurement.dart';
 import 'models/backup_data_v1.dart';
 import 'models/backup_planned_activity.dart';
+import 'models/backup_fasting_session.dart';
 import 'models/backup_pressure_measurement.dart';
 import 'models/backup_profile.dart';
 import 'models/backup_session_exercise.dart';
@@ -88,6 +89,7 @@ class BackupMapper {
     final workoutSessionExercises = <BackupSessionExercise>[];
     final walkingSessions = <BackupWalkingSession>[];
     final plannedActivities = <BackupPlannedActivity>[];
+    final fastingSessions = <BackupFastingSession>[];
 
     final exerciseCodeCache = <int, String>{};
     Future<String> resolveExerciseCode(int exerciseId) async {
@@ -165,6 +167,20 @@ class BackupMapper {
       )) {
         plannedActivities.add(_mapPlannedActivity(a));
       }
+
+      for (final row in await database.digiuniDao.getAllForProfile(profileId)) {
+        fastingSessions.add(
+          BackupFastingSession(
+            localId: row.id,
+            profileLocalId: row.idProfilo,
+            startedAt: row.iniziatoIl,
+            targetMinutes: row.durataObiettivoMinuti,
+            endedAt: row.terminatoIl,
+            protocol: row.protocollo,
+            notes: row.note,
+          ),
+        );
+      }
     }
 
     int byLocalId(dynamic a, dynamic b) =>
@@ -180,6 +196,7 @@ class BackupMapper {
     workoutSessionExercises.sort(byLocalId);
     walkingSessions.sort(byLocalId);
     plannedActivities.sort(byLocalId);
+    fastingSessions.sort(byLocalId);
 
     return BackupDataV1(
       profiles: [for (final p in profiles) _mapProfile(p)],
@@ -193,6 +210,7 @@ class BackupMapper {
       workoutSessionExercises: workoutSessionExercises,
       walkingSessions: walkingSessions,
       plannedActivities: plannedActivities,
+      fastingSessions: fastingSessions,
     );
   }
 

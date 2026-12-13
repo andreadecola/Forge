@@ -85,6 +85,11 @@ class _ForgeAppState extends ConsumerState<ForgeApp>
     NotificationTapEvent event,
   ) async {
     final payload = event.payload;
+    if (payload?.type == NotificationPayloadTypes.fasting) {
+      router.go(AppRoutes.dashboard);
+      unawaited(router.push(AppRoutes.fasting));
+      return;
+    }
     if (payload?.type != NotificationPayloadTypes.plannedActivity) {
       router.go(AppRoutes.dashboard);
       return;

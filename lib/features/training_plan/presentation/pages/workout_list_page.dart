@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/forge_message_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../domain/services/ready_workout_templates.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../data/repositories/repository_providers.dart';
@@ -28,6 +29,11 @@ class WorkoutListPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('I tuoi allenamenti'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.library_books_outlined),
+            tooltip: 'Schede pronte',
+            onPressed: () => context.push(AppRoutes.workoutReady),
+          ),
           IconButton(
             icon: const Icon(Icons.bar_chart),
             tooltip: 'Statistiche',
@@ -62,6 +68,10 @@ class WorkoutListPage extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: _ForgeGeneratorEntryPoint(),
             ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: _ReadyWorkoutsEntryPoint(),
+          ),
           Expanded(
             child: profileAsync.when(
               data: (profile) => profile?.id == null
@@ -257,6 +267,29 @@ class _ErrorState extends StatelessWidget {
             Text('Si è verificato un errore.', textAlign: TextAlign.center),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Accesso alle schede pronte, visibile anche con l'elenco vuoto.
+class _ReadyWorkoutsEntryPoint extends StatelessWidget {
+  const _ReadyWorkoutsEntryPoint();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      key: const ValueKey('ready-workouts-entry'),
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: const Icon(Icons.library_books_outlined),
+        title: const Text('Schede pronte'),
+        subtitle: Text(
+          '${ReadyWorkoutTemplates.all.length} allenamenti già preparati, '
+          'da aggiungere con un tocco',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(AppRoutes.workoutReady),
       ),
     );
   }

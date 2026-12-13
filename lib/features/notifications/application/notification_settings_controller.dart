@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/repositories/repository_providers.dart';
 import '../../../domain/entities/notification_settings.dart';
 import '../domain/notification_permission_status.dart';
+import '../../fasting/application/fasting_providers.dart';
 import 'notification_providers.dart';
 
 class NotificationSettingsController {
@@ -59,6 +60,7 @@ class NotificationSettingsController {
       await _ref
           .read(plannedActivityReminderSyncServiceProvider)
           .syncAllPlannedActivityReminders(profileId: profileId);
+      await _ref.read(fastingReminderServiceProvider).sync(profileId);
     } on Object {
       // A later settings/permission change can retry reconciliation.
     }

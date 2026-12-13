@@ -1225,6 +1225,56 @@ void main() {
       await db.close();
     });
   });
+
+  group('Digiuni nel backup', () {
+    test('esportati e ripristinati, anche quello in corso', () async {
+      final sourceDb = AppDatabase(NativeDatabase.memory());
+      final source = _buildWiring(sourceDb);
+      final profileId = await insertProfilo(sourceDb);
+      await sourceDb.digiuniDao.insertFast(
+        DigiuniTableCompanion.insert(
+          idProfilo: profileId,
+          iniziatoIl: DateTime(2026, 12, 11, 20),
+          durataObiettivoMinuti: 16 * 60,
+          terminatoIl: Value(DateTime(2026, 12, 12, 12)),
+          protocollo: '16_8',
+          note: const Value('ok'),
+        ),
+      );
+      await sourceDb.digiuniDao.insertFast(
+        DigiuniTableCompanion.insert(
+          idProfilo: profileId,
+          iniziatoIl: DateTime(2026, 12, 12, 20),
+          durataObiettivoMinuti: 18 * 60,
+          protocollo: '18_6',
+        ),
+      );
+      final exported = await source.exportService.export();
+      expect(exported.isSuccess, isTrue, reason: '${exported.errors}');
+      expect(exported.backup!.data.fastingSessions, hasLength(2));
+      await sourceDb.close();
+
+      final targetDb = AppDatabase(NativeDatabase.memory());
+      final target = _buildWiring(targetDb);
+      final result = await target.restoreService.restore(exported.json!);
+      expect(result.isSuccess, isTrue, reason: result.errorMessage);
+
+      final rows = await targetDb.select(targetDb.digiuniTable).get();
+      expect(rows, hasLength(2));
+      final active = rows.singleWhere((r) => r.terminatoIl == null);
+      expect(active.protocollo, '18_6');
+      expect(active.iniziatoIl, DateTime(2026, 12, 12, 20));
+      await targetDb.close();
+    });
+
+    test('un backup senza digiuni (versioni precedenti) resta valido', () {
+      final json = _minimalBackup(profileId: 1).toJson();
+      final data = json['data'] as Map<String, dynamic>;
+      data.remove('fastingSessions');
+      final parsed = BackupDataV1.fromJson(data, r'$.data');
+      expect(parsed.fastingSessions, isEmpty);
+    });
+  });
 }
 
 /// Helper per silenziare "unused" senza introdurre un secondo assert

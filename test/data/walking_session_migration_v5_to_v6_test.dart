@@ -126,7 +126,7 @@ void main() {
     final database = AppDatabase(NativeDatabase.opened(rawDb));
     addTearDown(database.close);
 
-    expect(database.schemaVersion, 14);
+    expect(database.schemaVersion, 15);
     final legacy = await database.camminateDao.getById(1);
     expect(legacy, isNotNull);
     expect(legacy!.distanzaMetri, 3500);

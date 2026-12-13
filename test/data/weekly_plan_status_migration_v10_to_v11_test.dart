@@ -170,7 +170,7 @@ void main() {
     final database = AppDatabase(NativeDatabase.opened(rawDb));
     addTearDown(database.close);
 
-    expect(database.schemaVersion, 14);
+    expect(database.schemaVersion, 15);
 
     // La riga legacy resta intatta, incluso il collegamento sessione già
     // presente da M8.5.

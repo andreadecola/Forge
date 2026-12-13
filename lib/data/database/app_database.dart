@@ -11,6 +11,7 @@ import 'daos/attrezzature_dao.dart';
 import 'daos/body_measurements_dao.dart';
 import 'daos/camminate_dao.dart';
 import 'daos/categorie_esercizi_dao.dart';
+import 'daos/digiuni_dao.dart';
 import 'daos/esercizi_dao.dart';
 import 'daos/gruppi_muscolari_dao.dart';
 import 'daos/immagini_esercizi_dao.dart';
@@ -30,6 +31,7 @@ import 'tables/attrezzature_table.dart';
 import 'tables/body_measurements_table.dart';
 import 'tables/camminate_table.dart';
 import 'tables/categorie_esercizi_table.dart';
+import 'tables/digiuni_table.dart';
 import 'tables/esercizi_gruppi_muscolari_table.dart';
 import 'tables/esercizi_table.dart';
 import 'tables/gruppi_muscolari_table.dart';
@@ -110,6 +112,7 @@ part 'app_database.g.dart';
     SessioniAllenamentoTable,
     SessioniEserciziTable,
     AttivitaPianificateTable,
+    DigiuniTable,
   ],
   daos: [
     AppSettingsDao,
@@ -130,17 +133,19 @@ part 'app_database.g.dart';
     SessioniAllenamentoDao,
     SessioniEserciziDao,
     AttivitaPianificateDao,
+    DigiuniDao,
   ],
 )
 /// Schema 12 aggiunge `allenamenti.livelli` per conservare il set dei livelli
 /// manuali/Forge; NULL nelle righe precedenti equivale a `{livello}`.
 /// Schema 13 aggiunge prestazioni per serie e rinvio del solo promemoria;
 /// i dati precedenti mantengono rispettivamente `[]` e NULL.
+/// Schema 15 aggiunge `digiuni` (digiuno intermittente), tabella nuova.
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -396,6 +401,12 @@ class AppDatabase extends _$AppDatabase {
             sessioniAllenamentoTable.idCamminata,
           );
         }
+      }
+      if (from < 15) {
+        // Digiuno intermittente: tabella nuova. Il ramo `from < 2` termina
+        // con `return` dopo createAll(), quindi qui non esiste ancora.
+        await m.createTable(digiuniTable);
+        await m.createIndex(idxDigiuniProfiloInizio);
       }
     },
     beforeOpen: (details) async {

@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/body_metrics_repository.dart';
 import '../../domain/repositories/equipment_repository.dart';
+import '../../domain/repositories/fasting_repository.dart';
 import '../../domain/repositories/planned_activity_repository.dart';
 import '../../domain/repositories/pressure_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../database/database_provider.dart';
 import 'body_metrics_repository_impl.dart';
+import 'drift_fasting_repository.dart';
 import 'drift_planned_activity_repository.dart';
 import 'equipment_repository_impl.dart';
 import 'pressure_repository_impl.dart';
@@ -48,6 +50,11 @@ final plannedActivityRepositoryProvider = Provider<PlannedActivityRepository>((
   return DriftPlannedActivityRepository(
     ref.watch(databaseProvider).attivitaPianificateDao,
   );
+});
+
+/// Digiuno intermittente (schema 15).
+final fastingRepositoryProvider = Provider<FastingRepository>((ref) {
+  return DriftFastingRepository(ref.watch(databaseProvider).digiuniDao);
 });
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {

@@ -14,6 +14,7 @@ import '../../application/workout_session_state.dart';
 import '../widgets/exercise_status_chip.dart';
 import '../widgets/exercise_performance_diary.dart';
 import '../widgets/workout_walking_block_view.dart';
+import '../../../fasting/presentation/fasted_workout_banner.dart';
 
 /// Esecuzione guidata di una scheda (Milestone 4.4.1; serie e timer
 /// aggiunti in Milestone 4.4.2): mostra un esercizio per volta, con
@@ -105,11 +106,18 @@ class WorkoutSessionPage extends ConsumerWidget {
         appBar: AppBar(title: Text(session.workoutName)),
         body: session.isCompleted
             ? _SessionCompleteView(session: session)
-            : session.isPaused
-            ? const _PausedView()
-            : session.isWalkingPhase
-            ? WorkoutWalkingBlockView(session: session)
-            : _SessionBody(session: session),
+            : Column(
+                children: [
+                  const FastedWorkoutBanner(),
+                  Expanded(
+                    child: session.isPaused
+                        ? const _PausedView()
+                        : session.isWalkingPhase
+                        ? WorkoutWalkingBlockView(session: session)
+                        : _SessionBody(session: session),
+                  ),
+                ],
+              ),
       ),
     );
   }
