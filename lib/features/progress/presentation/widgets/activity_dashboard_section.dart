@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/motion/motion_widgets.dart';
 import '../../../../core/utils/italian_date_formatter.dart';
 import '../../../../data/repositories/forge_providers.dart';
 import '../../../../data/repositories/repository_providers.dart';
@@ -130,23 +131,27 @@ class ActivityDashboardSection extends ConsumerWidget {
                 .when(
                   data: (summary) {
                     final c = summary.current, p = summary.previous;
+                    var row = 0;
                     String compare(num n, num old) =>
                         '${n - old >= 0 ? '+' : ''}${(n - old).toStringAsFixed(0)} sul periodo precedente';
                     Widget metric(
                       String label,
                       String value,
                       String previous,
-                    ) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            '$label: $value',
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          Text(previous),
-                        ],
+                    ) => Entrance(
+                      index: row++,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              '$label: $value',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            Text(previous),
+                          ],
+                        ),
                       ),
                     );
                     return Column(

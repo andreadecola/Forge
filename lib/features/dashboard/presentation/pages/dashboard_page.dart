@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/motion/motion_widgets.dart';
+
 import '../../../../core/routing/app_routes.dart';
 import '../../../../data/repositories/repository_providers.dart';
 import '../../../../domain/entities/user_profile.dart';
@@ -41,73 +43,79 @@ class _DashboardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profileId = profile.id!;
+    final items = <Widget>[
+      Text(
+        'Ciao, ${profile.name}',
+        style: Theme.of(context).textTheme.headlineMedium,
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Il tuo movimento, un giorno alla volta.',
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontStyle: FontStyle.italic,
+        ),
+      ),
+      const ActiveSessionBanner(),
+      TodayPlannedActivitiesCard(profileId: profileId),
+      WeeklyMovementSummary(profileId: profileId),
+      const SizedBox(height: 16),
+      ReadyWorkoutLauncher(
+        key: const ValueKey('ready-workout-launcher'),
+        profileId: profileId,
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        key: const ValueKey('home-plan-workout'),
+        onPressed: () => context.push(AppRoutes.weeklyPlan),
+        icon: const Icon(Icons.edit_calendar_outlined),
+        label: const Text('Pianifica allenamento'),
+      ),
+      const SizedBox(height: 16),
+      WalkingEntryCard(profileId: profileId),
+      const SizedBox(height: 16),
+      _TrainingPathAutoFill(profileId: profileId),
+      FastingHomeCard(profileId: profileId),
+      const SizedBox(height: 16),
+      HealthSummaryCard(profile: profile),
+      const SizedBox(height: 16),
+      Card(
+        child: Column(
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.all(16),
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Catalogo esercizi'),
+              subtitle: const Text(
+                '118 esercizi domestici, con filtri e progressioni',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.exercises),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const ValueKey('home-equipment'),
+              contentPadding: const EdgeInsets.all(16),
+              leading: const Icon(Icons.fitness_center_outlined),
+              title: const Text('Attrezzatura'),
+              subtitle: const Text(
+                'Cosa hai a casa: Forge la usa per scegliere gli esercizi',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.equipment),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+    ];
+    // Le card entrano una dopo l'altra alla prima apertura.
+    var index = 0;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Ciao, ${profile.name}',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Il tuo movimento, un giorno alla volta.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-        const ActiveSessionBanner(),
-        TodayPlannedActivitiesCard(profileId: profileId),
-        WeeklyMovementSummary(profileId: profileId),
-        const SizedBox(height: 16),
-        ReadyWorkoutLauncher(
-          key: const ValueKey('ready-workout-launcher'),
-          profileId: profileId,
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const ValueKey('home-plan-workout'),
-          onPressed: () => context.push(AppRoutes.weeklyPlan),
-          icon: const Icon(Icons.edit_calendar_outlined),
-          label: const Text('Pianifica allenamento'),
-        ),
-        const SizedBox(height: 16),
-        WalkingEntryCard(profileId: profileId),
-        const SizedBox(height: 16),
-        _TrainingPathAutoFill(profileId: profileId),
-        FastingHomeCard(profileId: profileId),
-        const SizedBox(height: 16),
-        HealthSummaryCard(profile: profile),
-        const SizedBox(height: 16),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                contentPadding: const EdgeInsets.all(16),
-                leading: const Icon(Icons.menu_book_outlined),
-                title: const Text('Catalogo esercizi'),
-                subtitle: const Text(
-                  '118 esercizi domestici, con filtri e progressioni',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(AppRoutes.exercises),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                key: const ValueKey('home-equipment'),
-                contentPadding: const EdgeInsets.all(16),
-                leading: const Icon(Icons.fitness_center_outlined),
-                title: const Text('Attrezzatura'),
-                subtitle: const Text(
-                  'Cosa hai a casa: Forge la usa per scegliere gli esercizi',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(AppRoutes.equipment),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+        for (final item in items)
+          item is SizedBox ? item : Entrance(index: index++, child: item),
       ],
     );
   }

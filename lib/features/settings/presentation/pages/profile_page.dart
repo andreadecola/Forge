@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/privacy/privacy_settings_card.dart';
 import '../../../../core/theme/theme_settings_card.dart';
+import '../../../../core/motion/motion_settings_card.dart';
 import '../../../backup/presentation/backup_password_dialogs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,6 +164,7 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const ThemeSettingsCard(),
+                const MotionSettingsCard(),
                 const SizedBox(height: 16),
                 const PrivacySettingsCard(),
                 const SizedBox(height: 16),

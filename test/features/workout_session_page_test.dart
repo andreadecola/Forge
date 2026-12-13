@@ -92,6 +92,10 @@ Future<({int workoutId, List<int> rowIds})> _seedReadyWorkout(
   return (workoutId: workoutId, rowIds: rowIds);
 }
 
+/// Numero mostrato nel riquadro [key] del riepilogo finale.
+Finder summaryValue(String key, String value) =>
+    find.descendant(of: find.byKey(ValueKey(key)), matching: find.text(value));
+
 void main() {
   late AppDatabase database;
 
@@ -185,8 +189,8 @@ void main() {
       expect(find.text('Allenamento completato'), findsOneWidget);
       // "Scheda completa" appare sia nell'AppBar sia nel riepilogo.
       expect(find.text('Scheda completa'), findsWidgets);
-      expect(find.text('2'), findsOneWidget); // completati: A e C
-      expect(find.text('1'), findsOneWidget); // saltati: B
+      expect(summaryValue('summary-completed', '2'), findsOneWidget); // A e C
+      expect(summaryValue('summary-skipped', '1'), findsOneWidget); // B
 
       await tester.tap(find.widgetWithText(FilledButton, 'Fine'));
       await tester.pumpAndSettle();
@@ -297,9 +301,10 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
 
     // Ultima serie dell'ultimo esercizio: riepilogo finale.
+    await tester.pumpAndSettle();
     expect(find.text('Allenamento completato'), findsOneWidget);
-    expect(find.text('2'), findsWidgets); // completati: A e B
-    expect(find.text('0'), findsOneWidget); // saltati: nessuno
+    expect(summaryValue('summary-completed', '2'), findsOneWidget); // A e B
+    expect(summaryValue('summary-skipped', '0'), findsOneWidget); // nessuno
 
     await disposeCleanly(tester);
   });
@@ -319,7 +324,9 @@ void main() {
 
       expect(find.text('Vuoi uscire dall\'allenamento?'), findsOneWidget);
       expect(
-        find.text('La sessione verrà interrotta e resterà nello storico. Potrai iniziare un nuovo allenamento quando vorrai.'),
+        find.text(
+          'La sessione verrà interrotta e resterà nello storico. Potrai iniziare un nuovo allenamento quando vorrai.',
+        ),
         findsOneWidget,
       );
 

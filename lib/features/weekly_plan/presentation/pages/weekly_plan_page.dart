@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/motion/motion_prefs.dart';
+import '../../../../core/motion/motion_widgets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/utils/italian_date_formatter.dart';
 import '../../../../data/repositories/forge_providers.dart' show clockProvider;
@@ -46,6 +48,7 @@ class WeeklyPlanPage extends ConsumerStatefulWidget {
 class _WeeklyPlanPageState extends ConsumerState<WeeklyPlanPage> {
   late DateTime _weekStart;
   late DateTime _selectedDay;
+  bool _dayForward = true;
 
   DateTime get _today =>
       WeeklyPlanningDateService.atMidnight(ref.read(clockProvider).now());
@@ -148,16 +151,23 @@ class _WeeklyPlanPageState extends ConsumerState<WeeklyPlanPage> {
               today: _today,
               selected: _selectedDay,
               activities: activities,
-              onSelect: (day) => setState(() => _selectedDay = day),
+              onSelect: (day) => setState(() {
+                _dayForward = !day.isBefore(_selectedDay);
+                _selectedDay = day;
+              }),
             ),
             const SizedBox(height: 12),
-            _DayPanel(
-              profileId: profileId,
-              day: _selectedDay,
-              today: _today,
-              weekStart: _weekStart,
-              weekActivities: activities,
-              path: path,
+            SlideSwitcher(
+              contentKey: _selectedDay,
+              forward: _dayForward,
+              child: _DayPanel(
+                profileId: profileId,
+                day: _selectedDay,
+                today: _today,
+                weekStart: _weekStart,
+                weekActivities: activities,
+                path: path,
+              ),
             ),
             const SizedBox(height: 12),
             _WeeklySummaryCard(
@@ -421,7 +431,10 @@ class _DayStrip extends ConsumerWidget {
                   child: InkWell(
                     key: ValueKey('day-${i + 1}'),
                     borderRadius: BorderRadius.circular(16),
-                    onTap: () => onSelect(day),
+                    onTap: () {
+                      ForgeHaptics.tap(context);
+                      onSelect(day);
+                    },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Column(
@@ -437,43 +450,56 @@ class _DayStrip extends ConsumerWidget {
                                 ),
                           ),
                           const SizedBox(height: 4),
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isSelected
-                                  ? scheme.primary
-                                  : done
-                                  ? scheme.secondaryContainer
-                                  : scheme.surfaceContainerHighest,
-                              border: isToday && !isSelected
-                                  ? Border.all(color: scheme.primary, width: 2)
-                                  : null,
-                            ),
-                            child: Center(
-                              child: activity == null
-                                  ? Text(
-                                      '${day.day}',
-                                      style: TextStyle(
+                          AnimatedScale(
+                            scale: isSelected ? 1.12 : 1,
+                            duration: MotionPrefs.animate(context)
+                                ? MotionDurations.quick
+                                : Duration.zero,
+                            curve: Curves.easeOutBack,
+                            child: AnimatedContainer(
+                              duration: MotionPrefs.animate(context)
+                                  ? MotionDurations.quick
+                                  : Duration.zero,
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isSelected
+                                    ? scheme.primary
+                                    : done
+                                    ? scheme.secondaryContainer
+                                    : scheme.surfaceContainerHighest,
+                                border: isToday && !isSelected
+                                    ? Border.all(
+                                        color: scheme.primary,
+                                        width: 2,
+                                      )
+                                    : null,
+                              ),
+                              child: Center(
+                                child: activity == null
+                                    ? Text(
+                                        '${day.day}',
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? scheme.onPrimary
+                                              : scheme.onSurfaceVariant,
+                                        ),
+                                      )
+                                    : Icon(
+                                        done
+                                            ? Icons.check
+                                            : PlannedActivityPresentation.icon(
+                                                activity.type,
+                                              ),
+                                        size: 20,
                                         color: isSelected
                                             ? scheme.onPrimary
-                                            : scheme.onSurfaceVariant,
+                                            : skipped
+                                            ? scheme.outline
+                                            : scheme.onSurface,
                                       ),
-                                    )
-                                  : Icon(
-                                      done
-                                          ? Icons.check
-                                          : PlannedActivityPresentation.icon(
-                                              activity.type,
-                                            ),
-                                      size: 20,
-                                      color: isSelected
-                                          ? scheme.onPrimary
-                                          : skipped
-                                          ? scheme.outline
-                                          : scheme.onSurface,
-                                    ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 2),

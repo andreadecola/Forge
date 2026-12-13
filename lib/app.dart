@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/constants/app_constants.dart';
+import 'core/motion/motion_prefs.dart';
 import 'core/routing/app_router.dart';
 import 'core/privacy/app_lock_gate.dart';
 import 'core/routing/app_routes.dart';
@@ -75,8 +76,9 @@ class _ForgeAppState extends ConsumerState<ForgeApp>
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
-      builder: (context, child) =>
-          AppLockGate(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => MotionPrefsScope(
+        child: AppLockGate(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 

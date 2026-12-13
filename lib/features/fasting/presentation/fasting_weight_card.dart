@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../../../core/motion/motion_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -68,45 +69,50 @@ class FastingWeightCard extends ConsumerWidget {
               const SizedBox(height: 8),
               SizedBox(
                 height: 140,
-                child: BarChart(
-                  BarChartData(
-                    maxY: _maxY(trend),
-                    gridData: const FlGridData(show: false),
-                    borderData: FlBorderData(show: false),
-                    barTouchData: BarTouchData(enabled: false),
-                    titlesData: FlTitlesData(
-                      topTitles: const AxisTitles(),
-                      rightTitles: const AxisTitles(),
-                      bottomTitles: const AxisTitles(),
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 30,
-                          interval: 8,
-                          getTitlesWidget: (value, meta) => Text(
-                            '${value.toInt()}h',
-                            style: theme.textTheme.labelSmall,
+                // Le barre crescono dal basso alla prima comparsa.
+                child: AnimatedFraction(
+                  value: 1,
+                  duration: const Duration(milliseconds: 900),
+                  builder: (context, grow) => BarChart(
+                    BarChartData(
+                      maxY: _maxY(trend),
+                      gridData: const FlGridData(show: false),
+                      borderData: FlBorderData(show: false),
+                      barTouchData: BarTouchData(enabled: false),
+                      titlesData: FlTitlesData(
+                        topTitles: const AxisTitles(),
+                        rightTitles: const AxisTitles(),
+                        bottomTitles: const AxisTitles(),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 30,
+                            interval: 8,
+                            getTitlesWidget: (value, meta) => Text(
+                              '${value.toInt()}h',
+                              style: theme.textTheme.labelSmall,
+                            ),
                           ),
                         ),
                       ),
+                      barGroups: [
+                        for (var i = 0; i < trend.days.length; i++)
+                          BarChartGroupData(
+                            x: i,
+                            barRods: [
+                              BarChartRodData(
+                                toY: trend.days[i].minutes / 60 * grow,
+                                width: 5,
+                                color: trend.days[i].completed
+                                    ? Colors.green
+                                    : theme.colorScheme.primary.withValues(
+                                        alpha: 0.5,
+                                      ),
+                              ),
+                            ],
+                          ),
+                      ],
                     ),
-                    barGroups: [
-                      for (var i = 0; i < trend.days.length; i++)
-                        BarChartGroupData(
-                          x: i,
-                          barRods: [
-                            BarChartRodData(
-                              toY: trend.days[i].minutes / 60,
-                              width: 5,
-                              color: trend.days[i].completed
-                                  ? Colors.green
-                                  : theme.colorScheme.primary.withValues(
-                                      alpha: 0.5,
-                                    ),
-                            ),
-                          ],
-                        ),
-                    ],
                   ),
                 ),
               ),

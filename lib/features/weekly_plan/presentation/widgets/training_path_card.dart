@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/motion/confetti_burst.dart';
+import '../../../../core/motion/motion_widgets.dart';
+import '../../../../core/motion/motion_prefs.dart';
 import '../../../../domain/services/training_path.dart';
 import '../../application/training_path_providers.dart';
 import '../../application/training_path_service.dart';
@@ -112,14 +115,21 @@ class _ActiveCard extends ConsumerWidget {
               children: [
                 for (var i = 1; i <= total; i++)
                   Expanded(
-                    child: Container(
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        color: i <= step.number
-                            ? scheme.primary
-                            : scheme.surfaceContainerHighest,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      // I segmenti fatti si riempiono uno dopo l'altro.
+                      child: AnimatedFraction(
+                        value: i <= step.number ? 1 : 0,
+                        duration: Duration(milliseconds: 300 + i * 120),
+                        builder: (context, v) => ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(
+                            value: v,
+                            minHeight: 6,
+                            color: scheme.primary,
+                            backgroundColor: scheme.surfaceContainerHighest,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -201,7 +211,13 @@ class _AdviceBox extends ConsumerWidget {
               'settimane. Sei pronto per lo step ${next.number} «${next.name}».',
           action: FilledButton(
             key: const ValueKey('path-advance'),
-            onPressed: () => _changeStep(context, ref, profileId, next.number),
+            onPressed: () => _changeStep(
+              context,
+              ref,
+              profileId,
+              next.number,
+              levelUp: true,
+            ),
             child: Text('Passa allo step ${next.number}'),
           ),
         );
@@ -332,8 +348,9 @@ Future<void> _changeStep(
   BuildContext context,
   WidgetRef ref,
   int profileId,
-  int stepNumber,
-) async {
+  int stepNumber, {
+  bool levelUp = false,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final ok = await _withProgress(
     context,
@@ -342,6 +359,7 @@ Future<void> _changeStep(
         .read(trainingPathControllerProvider)
         .changeStep(profileId: profileId, stepNumber: stepNumber),
   );
+  if (ok && levelUp && context.mounted) celebrate(context);
   if (ok) {
     messenger
       ..clearSnackBars()
@@ -530,6 +548,7 @@ class _StartSheetState extends ConsumerState<_StartSheet> {
   }
 
   Future<void> _start() async {
+    ForgeHaptics.tap(context);
     final navigator = Navigator.of(context);
     final ok = await _withProgress(
       context,

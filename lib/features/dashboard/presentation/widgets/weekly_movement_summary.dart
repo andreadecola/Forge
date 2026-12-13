@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/motion/motion_widgets.dart';
 import '../../../../data/repositories/forge_providers.dart';
 import '../../../../domain/services/weekly_planning_date_service.dart';
 import '../../../weekly_plan/application/planned_activity_providers.dart';
@@ -44,10 +45,11 @@ class WeeklyMovementSummary extends ConsumerWidget {
                           Semantics(
                             label:
                                 '${summary.completed} attività completate su ${(summary.workoutCount + summary.walkCount)}',
-                            child: LinearProgressIndicator(
+                            child: AnimatedProgressBar(
                               value:
                                   summary.completed /
                                   (summary.workoutCount + summary.walkCount),
+                              minHeight: 8,
                             ),
                           ),
                         ],

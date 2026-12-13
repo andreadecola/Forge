@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/motion/motion_widgets.dart';
 import '../../../domain/entities/fasting_session.dart';
 import '../../../domain/services/fasting_insights.dart';
 
@@ -34,12 +35,16 @@ class FastingRing extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             SizedBox.expand(
-              child: CircularProgressIndicator(
+              child: AnimatedFraction(
                 value: session.progress(now),
-                strokeWidth: size / 13,
-                strokeCap: StrokeCap.round,
-                color: color,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                duration: const Duration(milliseconds: 300),
+                builder: (context, v) => CircularProgressIndicator(
+                  value: v,
+                  strokeWidth: size / 13,
+                  strokeCap: StrokeCap.round,
+                  color: color,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
               ),
             ),
             Padding(

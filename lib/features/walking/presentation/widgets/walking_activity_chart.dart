@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../../core/motion/motion_widgets.dart';
 
 import '../../../../domain/entities/walking_activity_point.dart';
 
@@ -39,17 +40,27 @@ class WalkingActivityChart extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall,
                         ),
                         const SizedBox(height: 4),
-                        Container(
-                          height: maxCount == 0
-                              ? 4
-                              : (point.sessionCount / maxCount * _maxBarHeight)
-                                    .clamp(4, _maxBarHeight),
-                          decoration: BoxDecoration(
-                            color: point.sessionCount == 0
-                                ? Theme.of(context).colorScheme.onSurfaceVariant
-                                      .withValues(alpha: 0.3)
-                                : Theme.of(context).colorScheme.primary,
-                            borderRadius: BorderRadius.circular(4),
+                        // Le barre crescono dal basso alla prima comparsa.
+                        AnimatedFraction(
+                          value: 1,
+                          builder: (context, grow) => Container(
+                            height:
+                                (maxCount == 0
+                                    ? 4.0
+                                    : (point.sessionCount /
+                                              maxCount *
+                                              _maxBarHeight)
+                                          .clamp(4.0, _maxBarHeight)) *
+                                grow,
+                            decoration: BoxDecoration(
+                              color: point.sessionCount == 0
+                                  ? Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant
+                                        .withValues(alpha: 0.3)
+                                  : Theme.of(context).colorScheme.primary,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 6),

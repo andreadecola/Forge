@@ -540,6 +540,26 @@ gli eventuali dati manuali. Coordinamento con EVO-010.
   singole attività sì).
 - Da valutare: tenere conto della fatica percepita registrata nelle serie.
 
+### EVO-020 — Animazioni e vibrazioni
+
+- Base in `lib/core/motion/` senza librerie esterne: preferenze
+  (`motionAnimations`, `motionHaptics`, non nel backup) con card nel Profilo;
+  le animazioni si spengono anche con «Rimuovi animazioni» del telefono.
+- Transizioni tra le pagine (salita e dissolvenza), dissolvenza al cambio
+  scheda nella barra in basso, card della Home e righe dei Progressi che
+  entrano in sequenza.
+- Allenamento: anello del recupero e della serie a tempo, ultimi 3 secondi
+  che pulsano con vibrazione, passaggio animato tra esercizi, pallini delle
+  serie animati, vibrazione su Completa/Avvia serie.
+- Traguardi con coriandoli e vibrazione: fine allenamento (con contatori di
+  esercizi e serie), camminata completata, digiuno a obiettivo, passaggio
+  allo step successivo del percorso.
+- Anello del digiuno, barre di avanzamento e grafici (Progressi, digiuno,
+  camminate) che si riempiono o crescono alla prima comparsa; striscia dei
+  giorni con selezione animata e pannello del giorno che scorre.
+- Tutte le animazioni sono brevi e finite: nessuna animazione infinita.
+- Da valutare: record personali (oggi l'app non li calcola) con festa.
+
 ## 3. Anomalie da correggere
 
 ### BUG-001 — Mancato aggiornamento del peso nella Home

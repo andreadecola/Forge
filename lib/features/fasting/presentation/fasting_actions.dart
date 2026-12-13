@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/motion/confetti_burst.dart';
 import '../../../data/repositories/forge_providers.dart' show clockProvider;
 import '../../../domain/entities/fasting_session.dart';
 import '../application/fasting_providers.dart';
@@ -131,6 +132,8 @@ abstract final class FastingActions {
       if (ok != true) return;
     }
     if (!context.mounted) return;
+    // Obiettivo raggiunto: si festeggia.
+    if (reached) celebrate(context);
     await _guard(
       context,
       () => ref.read(fastingControllerProvider).end(session),

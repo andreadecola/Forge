@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/motion/motion_prefs.dart';
 import '../../application/training_path_providers.dart';
 import '../../application/training_times.dart';
 
@@ -208,7 +209,10 @@ class _FixedTimesSheetState extends State<_FixedTimesSheet> {
           const SizedBox(height: 16),
           FilledButton(
             key: const ValueKey('fixed-times-save'),
-            onPressed: () => Navigator.of(context).pop(_times),
+            onPressed: () {
+              ForgeHaptics.tap(context);
+              Navigator.of(context).pop(_times);
+            },
             child: const Text('Salva'),
           ),
         ],

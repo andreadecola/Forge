@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'forge_typography.dart';
+import '../motion/forge_page_transitions.dart';
 
 /// Ambra sportiva e Blu elettrico con contrasti accessibili.
 abstract final class ForgeTheme {
@@ -103,6 +104,15 @@ abstract final class ForgeTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
         indicatorColor: scheme.primaryContainer,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ForgePageTransitionsBuilder(),
+          TargetPlatform.iOS: ForgePageTransitionsBuilder(),
+          TargetPlatform.windows: ForgePageTransitionsBuilder(),
+          TargetPlatform.linux: ForgePageTransitionsBuilder(),
+          TargetPlatform.macOS: ForgePageTransitionsBuilder(),
+        },
       ),
       chipTheme: base.chipTheme.copyWith(
         showCheckmark: true,

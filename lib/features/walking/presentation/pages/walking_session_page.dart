@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/motion/confetti_burst.dart';
+import '../../../../core/motion/motion_prefs.dart';
+import '../../../../core/motion/motion_widgets.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/forge_colors.dart';
 import '../../../../data/repositories/forge_providers.dart';
@@ -245,6 +248,13 @@ class ActiveWalkingView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   if (targetMinutes != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: AnimatedProgressBar(
+                        value: activeSeconds / (targetMinutes! * 60),
+                        minHeight: 10,
+                      ),
+                    ),
                     Text('Durata prevista: $targetMinutes min'),
                     Text(
                       'Tempo rimanente ${formatWalkingDuration((targetMinutes! * 60 - activeSeconds).clamp(0, 1 << 31))}',
@@ -275,7 +285,10 @@ class ActiveWalkingView extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: paused ? onResume : onPause,
+                      onPressed: () {
+                        ForgeHaptics.tap(context);
+                        paused ? onResume() : onPause();
+                      },
                       icon: Icon(paused ? Icons.play_arrow : Icons.pause),
                       label: Text(paused ? 'Riprendi' : 'Pausa'),
                     ),
@@ -284,7 +297,10 @@ class ActiveWalkingView extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
-                      onPressed: onComplete,
+                      onPressed: () {
+                        ForgeHaptics.step(context);
+                        onComplete();
+                      },
                       child: const Text('Completa'),
                     ),
                   ),
@@ -312,51 +328,56 @@ class _SummaryView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clock = ref.read(clockProvider);
     final completed = runtime.status == WalkingSessionStatus.completed;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              completed ? Icons.check_circle_outline : Icons.info_outline,
-              size: 60,
-              color: completed
-                  ? ForgeColors.successFor(context)
-                  : Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              completed ? 'Camminata completata' : 'Camminata interrotta',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 24),
-            _DurationDetails(
-              chronologicalSeconds: runtime.chronologicalSeconds(clock),
-              pauseSeconds: runtime.pauseSeconds(clock),
-              activeSeconds: runtime.activeSeconds(clock),
-              showPause: runtime.pauseSeconds(clock) > 0,
-            ),
-            const SizedBox(height: 12),
-            _WalkingMetricsSection(
-              distanceMeters: runtime.distanceMeters,
-              steps: runtime.steps,
-              onEdit: () => _editWalkingMetrics(context, ref, runtime),
-              summary: true,
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () {
-                  ref.read(walkingSessionControllerProvider.notifier).clear();
-                  context.go(AppRoutes.dashboard);
-                },
-                child: const Text('Fine'),
+    return Celebration(
+      enabled: completed,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PopIn(
+                child: Icon(
+                  completed ? Icons.check_circle : Icons.info_outline,
+                  size: 72,
+                  color: completed
+                      ? ForgeColors.successFor(context)
+                      : Theme.of(context).colorScheme.primary,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                completed ? 'Camminata completata' : 'Camminata interrotta',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 24),
+              _DurationDetails(
+                chronologicalSeconds: runtime.chronologicalSeconds(clock),
+                pauseSeconds: runtime.pauseSeconds(clock),
+                activeSeconds: runtime.activeSeconds(clock),
+                showPause: runtime.pauseSeconds(clock) > 0,
+              ),
+              const SizedBox(height: 12),
+              _WalkingMetricsSection(
+                distanceMeters: runtime.distanceMeters,
+                steps: runtime.steps,
+                onEdit: () => _editWalkingMetrics(context, ref, runtime),
+                summary: true,
+              ),
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    ref.read(walkingSessionControllerProvider.notifier).clear();
+                    context.go(AppRoutes.dashboard);
+                  },
+                  child: const Text('Fine'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/motion/motion_widgets.dart';
 import '../../../../core/utils/italian_date_formatter.dart';
 import '../../../../domain/entities/body_measurement.dart';
 import '../../../../domain/entities/pressure_measurement.dart';
@@ -425,79 +426,86 @@ class _LineChart extends StatelessWidget {
     final xBounds = _axisBounds(xValues, const Duration(days: 1));
     final yBounds = _axisBounds(yValues, null);
 
-    return LineChart(
-      LineChartData(
-        minX: xBounds.$1,
-        maxX: xBounds.$2,
-        minY: yBounds.$1,
-        maxY: yBounds.$2,
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-            strokeWidth: 1,
+    // La linea sale dal fondo alla prima comparsa.
+    return AnimatedFraction(
+      value: 1,
+      duration: const Duration(milliseconds: 900),
+      builder: (context, grow) => LineChart(
+        LineChartData(
+          minX: xBounds.$1,
+          maxX: xBounds.$2,
+          minY: yBounds.$1,
+          maxY: yBounds.$2,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: Theme.of(
+                context,
+              ).colorScheme.outline.withValues(alpha: 0.3),
+              strokeWidth: 1,
+            ),
           ),
-        ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border.all(color: Theme.of(context).colorScheme.outline),
-        ),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
+          borderData: FlBorderData(
+            show: true,
+            border: Border.all(color: Theme.of(context).colorScheme.outline),
           ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 42,
-              interval: _axisInterval(yBounds.$1, yBounds.$2),
-              getTitlesWidget: (value, meta) => SideTitleWidget(
-                meta: meta,
-                child: Text(_formatAxisNumber(value)),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 42,
+                interval: _axisInterval(yBounds.$1, yBounds.$2),
+                getTitlesWidget: (value, meta) => SideTitleWidget(
+                  meta: meta,
+                  child: Text(_formatAxisNumber(value)),
+                ),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 32,
+                interval: _axisInterval(xBounds.$1, xBounds.$2),
+                getTitlesWidget: (value, meta) => SideTitleWidget(
+                  meta: meta,
+                  child: Text(_formatAxisDate(value)),
+                ),
               ),
             ),
           ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 32,
-              interval: _axisInterval(xBounds.$1, xBounds.$2),
-              getTitlesWidget: (value, meta) => SideTitleWidget(
-                meta: meta,
-                child: Text(_formatAxisDate(value)),
+          lineBarsData: [
+            for (final chartSeries in series)
+              LineChartBarData(
+                spots: [
+                  for (final point in chartSeries.points)
+                    FlSpot(
+                      point.date.millisecondsSinceEpoch.toDouble(),
+                      yBounds.$1 + (point.value - yBounds.$1) * grow,
+                    ),
+                ],
+                color: chartSeries.color,
+                barWidth: 3,
+                isStrokeCapRound: true,
+                isStrokeJoinRound: true,
+                dotData: const FlDotData(show: true),
+                belowBarData: BarAreaData(show: false),
               ),
-            ),
-          ),
-        ),
-        lineBarsData: [
-          for (final chartSeries in series)
-            LineChartBarData(
-              spots: [
-                for (final point in chartSeries.points)
-                  FlSpot(
-                    point.date.millisecondsSinceEpoch.toDouble(),
-                    point.value,
-                  ),
+          ],
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipItems: (spots) => [
+                for (final spot in spots) _tooltipItem(context, spot),
               ],
-              color: chartSeries.color,
-              barWidth: 3,
-              isStrokeCapRound: true,
-              isStrokeJoinRound: true,
-              dotData: const FlDotData(show: true),
-              belowBarData: BarAreaData(show: false),
             ),
-        ],
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipItems: (spots) => [
-              for (final spot in spots) _tooltipItem(context, spot),
-            ],
           ),
         ),
       ),
