@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../domain/services/training_path.dart';
 import '../../application/training_path_providers.dart';
 import '../../application/training_path_service.dart';
+import '../../application/training_times.dart';
+import 'fixed_times_card.dart';
 
 const _dayShort = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
@@ -427,10 +429,14 @@ class _StartSheet extends ConsumerStatefulWidget {
 class _StartSheetState extends ConsumerState<_StartSheet> {
   int _step = 1;
   Set<int> _days = {1, 3, 5};
+  TrainingTimes? _times;
 
   @override
   Widget build(BuildContext context) {
     final step = TrainingPath.step(_step);
+    _times ??=
+        ref.read(trainingTimesProvider).valueOrNull ??
+        const TrainingTimes(workoutMinutes: 18 * 60);
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
@@ -491,6 +497,20 @@ class _StartSheetState extends ConsumerState<_StartSheet> {
             'Le camminate vanno negli altri giorni, il resto è riposo.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          const SizedBox(height: 16),
+          Text(
+            'A che ora ti alleni?',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          TimeRowsEditor(
+            times: _times!,
+            onChanged: (t) => setState(() => _times = t),
+          ),
+          Text(
+            'È il tuo orario fisso: il promemoria arriva a quell\'ora. '
+            'Lo cambi quando vuoi, anche per un solo giorno.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 20),
           FilledButton(
             key: const ValueKey('path-start-confirm'),
@@ -514,13 +534,18 @@ class _StartSheetState extends ConsumerState<_StartSheet> {
     final ok = await _withProgress(
       context,
       'Preparo le schede e la settimana…',
-      () => ref
-          .read(trainingPathControllerProvider)
-          .start(
-            profileId: widget.profileId,
-            stepNumber: _step,
-            preferredDays: _days,
-          ),
+      () async {
+        await ref
+            .read(trainingTimesControllerProvider)
+            .save(profileId: widget.profileId, next: _times!);
+        await ref
+            .read(trainingPathControllerProvider)
+            .start(
+              profileId: widget.profileId,
+              stepNumber: _step,
+              preferredDays: _days,
+            );
+      },
     );
     if (ok && mounted) navigator.pop();
   }

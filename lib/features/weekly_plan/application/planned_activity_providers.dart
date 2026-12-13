@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/database/database_provider.dart';
 import '../../../data/repositories/forge_providers.dart';
 import '../../../data/repositories/repository_providers.dart';
 import '../../../data/repositories/walking_session_providers.dart';
@@ -17,6 +18,7 @@ import '../../../domain/use_cases/restore_planned_activity.dart';
 import '../../../domain/use_cases/skip_planned_activity.dart';
 import '../../../domain/use_cases/update_planned_activity.dart';
 import '../../notifications/application/notification_providers.dart';
+import 'training_times.dart';
 import 'weekly_plan_generation_service.dart';
 import 'weekly_plan_summary_builder.dart';
 
@@ -125,6 +127,14 @@ class PlannedActivityController {
   final Ref _ref;
 
   Future<int> addPlannedActivity(PlannedActivity activity) async {
+    // Senza un orario scelto, l'attività prende l'orario fisso.
+    if (activity.reminderAt == null) {
+      final times = await TrainingTimes.load(
+        _ref.read(databaseProvider).appSettingsDao,
+      );
+      final at = times.at(activity.type, activity.scheduledDate);
+      if (at != null) activity = activity.copyWith(reminderAt: () => at);
+    }
     final id = await AddPlannedActivity(
       _ref.read(plannedActivityRepositoryProvider),
     )(activity);
@@ -139,7 +149,14 @@ class PlannedActivityController {
               .read(plannedActivityRepositoryProvider)
               .getById(activity.id!);
     if (existing?.scheduledDate != activity.scheduledDate) {
-      activity = activity.copyWith(reminderAt: () => null);
+      // Cambiando giorno l'orario resta lo stesso, nel nuovo giorno.
+      final time = activity.reminderAt;
+      final day = activity.scheduledDate;
+      activity = activity.copyWith(
+        reminderAt: () => time == null
+            ? null
+            : DateTime(day.year, day.month, day.day, time.hour, time.minute),
+      );
     }
     await UpdatePlannedActivity(_ref.read(plannedActivityRepositoryProvider))(
       activity,

@@ -16,6 +16,7 @@ import '../../application/planned_activity_providers.dart';
 import '../../application/training_path_providers.dart';
 import '../../application/training_path_service.dart';
 import '../planned_activity_presentation.dart';
+import '../widgets/fixed_times_card.dart';
 import '../widgets/planned_activity_form.dart';
 import '../widgets/training_path_card.dart';
 import '../widgets/weekly_forge_generation_sheet.dart';
@@ -122,47 +123,52 @@ class _WeeklyPlanPageState extends ConsumerState<WeeklyPlanPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          TrainingPathCard(profileId: profileId),
-          const SizedBox(height: 12),
-          _WeekHeader(
-            weekStart: _weekStart,
-            weekEnd: weekEnd,
-            isCurrentWeek:
-                _weekStart == WeeklyPlanningDateService.weekStart(_today),
-            onPrevious: () =>
-                _showWeek(_weekStart.subtract(const Duration(days: 7))),
-            onNext: () => _showWeek(_weekStart.add(const Duration(days: 7))),
-            onToday: () => _showWeek(_today),
-          ),
-          const SizedBox(height: 8),
-          _DayStrip(
-            weekStart: _weekStart,
-            today: _today,
-            selected: _selectedDay,
-            activities: activities,
-            onSelect: (day) => setState(() => _selectedDay = day),
-          ),
-          const SizedBox(height: 12),
-          _DayPanel(
-            profileId: profileId,
-            day: _selectedDay,
-            today: _today,
-            weekStart: _weekStart,
-            weekActivities: activities,
-            path: path,
-          ),
-          const SizedBox(height: 12),
-          _WeeklySummaryCard(
-            profileId: profileId,
-            weekReference: _weekStart,
-            weekStart: _weekStart,
-            weekEnd: weekEnd,
-            today: _today,
-          ),
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TrainingPathCard(profileId: profileId),
+            const SizedBox(height: 12),
+            FixedTimesCard(profileId: profileId),
+            const SizedBox(height: 12),
+            _WeekHeader(
+              weekStart: _weekStart,
+              weekEnd: weekEnd,
+              isCurrentWeek:
+                  _weekStart == WeeklyPlanningDateService.weekStart(_today),
+              onPrevious: () =>
+                  _showWeek(_weekStart.subtract(const Duration(days: 7))),
+              onNext: () => _showWeek(_weekStart.add(const Duration(days: 7))),
+              onToday: () => _showWeek(_today),
+            ),
+            const SizedBox(height: 8),
+            _DayStrip(
+              weekStart: _weekStart,
+              today: _today,
+              selected: _selectedDay,
+              activities: activities,
+              onSelect: (day) => setState(() => _selectedDay = day),
+            ),
+            const SizedBox(height: 12),
+            _DayPanel(
+              profileId: profileId,
+              day: _selectedDay,
+              today: _today,
+              weekStart: _weekStart,
+              weekActivities: activities,
+              path: path,
+            ),
+            const SizedBox(height: 12),
+            _WeeklySummaryCard(
+              profileId: profileId,
+              weekReference: _weekStart,
+              weekStart: _weekStart,
+              weekEnd: weekEnd,
+              today: _today,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -202,6 +208,7 @@ class _WeeklyPlanPageState extends ConsumerState<WeeklyPlanPage> {
         );
     final busy = current.map((a) => a.scheduledDate).toSet();
     final controller = ref.read(plannedActivityControllerProvider);
+    final times = await ref.read(trainingTimesProvider.future);
     var copied = 0;
     for (final a in previous) {
       final day = WeeklyPlanningDateService.atMidnight(
@@ -218,6 +225,19 @@ class _WeeklyPlanPageState extends ConsumerState<WeeklyPlanPage> {
             plannedDurationMinutes: a.plannedDurationMinutes,
             origin: PlannedActivityOrigin.user,
             notes: a.notes,
+            // Un orario scelto a mano si ricopia; altrimenti vale
+            // l'orario fisso.
+            reminderAt:
+                a.reminderAt == null ||
+                    a.reminderAt == times.at(a.type, a.scheduledDate)
+                ? null
+                : DateTime(
+                    day.year,
+                    day.month,
+                    day.day,
+                    a.reminderAt!.hour,
+                    a.reminderAt!.minute,
+                  ),
           ),
         );
         busy.add(day);
@@ -799,6 +819,17 @@ class _ActivityView extends ConsumerWidget {
           spacing: 8,
           runSpacing: 4,
           children: [
+            if (!started && activity.type != PlannedActivityType.recovery)
+              TextButton.icon(
+                key: const ValueKey('activity-time'),
+                icon: const Icon(Icons.schedule),
+                label: Text(
+                  activity.reminderAt == null
+                      ? 'Orario'
+                      : 'Alle ${formatItalianTime(activity.reminderAt!)}',
+                ),
+                onPressed: () => _time(context, ref),
+              ),
             if (!started)
               TextButton.icon(
                 key: const ValueKey('activity-move'),
@@ -855,6 +886,74 @@ class _ActivityView extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  /// Orario di questo solo giorno: scelto a mano, quello fisso o nessuno.
+  Future<void> _time(BuildContext context, WidgetRef ref) async {
+    final times = await ref.read(trainingTimesProvider.future);
+    if (!context.mounted) return;
+    final fixed = times.at(activity.type, activity.scheduledDate);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('time-pick'),
+              leading: const Icon(Icons.schedule),
+              title: const Text('Scegli un orario per questo giorno'),
+              onTap: () => Navigator.of(sheetContext).pop('pick'),
+            ),
+            if (fixed != null && fixed != activity.reminderAt)
+              ListTile(
+                key: const ValueKey('time-fixed'),
+                leading: const Icon(Icons.repeat),
+                title: Text(
+                  'Usa l\'orario fisso (${formatItalianTime(fixed)})',
+                ),
+                onTap: () => Navigator.of(sheetContext).pop('fixed'),
+              ),
+            if (activity.reminderAt != null)
+              ListTile(
+                key: const ValueKey('time-none'),
+                leading: const Icon(Icons.close),
+                title: const Text('Nessun orario'),
+                onTap: () => Navigator.of(sheetContext).pop('none'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    DateTime? at;
+    if (choice == 'fixed') at = fixed;
+    if (choice == 'pick') {
+      final start = activity.reminderAt ?? fixed;
+      final picked = await showTimePicker(
+        context: context,
+        initialTime: start == null
+            ? const TimeOfDay(hour: 18, minute: 0)
+            : TimeOfDay.fromDateTime(start),
+        helpText: 'A che ora?',
+      );
+      if (picked == null || !context.mounted) return;
+      final d = activity.scheduledDate;
+      at = DateTime(d.year, d.month, d.day, picked.hour, picked.minute);
+    }
+    final label = at == null
+        ? 'Orario tolto'
+        : 'Orario: ${formatItalianTime(at)}';
+    await _status(
+      context,
+      ref,
+      label,
+      () => ref
+          .read(plannedActivityControllerProvider)
+          .updatePlannedActivity(activity.copyWith(reminderAt: () => at)),
     );
   }
 

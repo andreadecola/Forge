@@ -529,6 +529,15 @@ gli eventuali dati manuali. Coordinamento con EVO-010.
   è sempre confermato dall'utente e rifà solo le settimane future non iniziate.
 - Stato del percorso nelle impostazioni locali (chiave `trainingPath`): non è
   nel backup; schede e attività sì. Nessuna modifica allo schema.
+- Orario fisso (riga «Orario fisso» nella settimana, chiesto anche all'avvio
+  del percorso): un orario per gli allenamenti e uno per le camminate, chiavi
+  `fixedWorkoutTimeMinutes` e `fixedWalkTimeMinutes`. Ogni attività nuova
+  (aggiunta rapida, percorso, copia) lo prende come orario del promemoria;
+  cambiarlo aggiorna i giorni da oggi in poi non iniziati, tranne quelli con
+  un orario scelto a mano. Pulsante «Orario» sul singolo giorno: orario
+  diverso, torna all'orario fisso o nessun orario. Spostando un'attività
+  l'orario resta lo stesso nel nuovo giorno. Non è nel backup (gli orari delle
+  singole attività sì).
 - Da valutare: tenere conto della fatica percepita registrata nelle serie.
 
 ## 3. Anomalie da correggere

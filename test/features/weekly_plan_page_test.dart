@@ -15,6 +15,7 @@ import 'package:forge/domain/entities/workout.dart';
 import 'package:forge/domain/entities/workout_enums.dart';
 import 'package:forge/domain/entities/workout_exercise.dart';
 import 'package:forge/domain/services/clock.dart';
+import 'package:forge/features/weekly_plan/application/training_times.dart';
 
 import 'exercise_test_fixtures.dart';
 
@@ -290,6 +291,153 @@ void main() {
     )).where((a) => !a.scheduledDate.isBefore(DateTime(2026, 8, 24)));
     expect(thisWeek.single.scheduledDate, DateTime(2026, 8, 27));
     expect(thisWeek.single.plannedDurationMinutes, 25);
+    await dispose(tester);
+  });
+
+  testWidgets('orario fisso: le attività nuove lo prendono da sole e il '
+      'cambio vale per i giorni futuri senza orario scelto a mano', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => TrainingTimes.save(
+        database.appSettingsDao,
+        const TrainingTimes(workoutMinutes: 18 * 60, walkMinutes: 7 * 60 + 30),
+      ),
+    );
+    final custom = DateTime(2026, 8, 28, 12, 15);
+    await tester.runAsync(
+      () => repo().addPlannedActivity(
+        PlannedActivity(
+          profileId: profileId,
+          scheduledDate: DateTime(2026, 8, 28),
+          type: PlannedActivityType.walk,
+          plannedDurationMinutes: 20,
+          origin: PlannedActivityOrigin.user,
+          reminderAt: custom,
+        ),
+      ),
+    );
+    await openPage(tester);
+    expect(
+      find.textContaining('Allenamento alle 18:00 · camminata alle 07:30'),
+      findsOneWidget,
+    );
+
+    await tap(tester, find.byKey(const ValueKey('quick-add-walk')));
+    await tap(tester, find.byKey(const ValueKey('walk-minutes-30')));
+    var walk = (await activities(
+      tester,
+    )).firstWhere((a) => a.scheduledDate == today);
+    expect(walk.reminderAt, DateTime(2026, 8, 26, 7, 30));
+    expect(find.text('Alle 07:30'), findsOneWidget);
+
+    // Stessa logica del salvataggio dal foglio «Orario fisso».
+    final changed = (await tester.runAsync(
+      () => TrainingTimes.applyToFuture(
+        repository: repo(),
+        profileId: profileId,
+        today: today,
+        previous: const TrainingTimes(
+          workoutMinutes: 18 * 60,
+          walkMinutes: 7 * 60 + 30,
+        ),
+        next: const TrainingTimes(
+          workoutMinutes: 18 * 60,
+          walkMinutes: 19 * 60,
+        ),
+        now: fixedNow,
+      ),
+    ))!.length;
+    expect(changed, 1);
+    final all = await activities(tester);
+    walk = all.firstWhere((a) => a.scheduledDate == today);
+    expect(walk.reminderAt, DateTime(2026, 8, 26, 19));
+    expect(
+      all
+          .firstWhere((a) => a.scheduledDate == DateTime(2026, 8, 28))
+          .reminderAt,
+      custom,
+    );
+    await dispose(tester);
+  });
+
+  testWidgets('orario di un solo giorno: torna all\'orario fisso o si toglie', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => TrainingTimes.save(
+        database.appSettingsDao,
+        const TrainingTimes(walkMinutes: 8 * 60),
+      ),
+    );
+    await tester.runAsync(
+      () => repo().addPlannedActivity(
+        PlannedActivity(
+          profileId: profileId,
+          scheduledDate: today,
+          type: PlannedActivityType.walk,
+          plannedDurationMinutes: 20,
+          origin: PlannedActivityOrigin.user,
+          reminderAt: DateTime(2026, 8, 26, 21),
+        ),
+      ),
+    );
+    await openPage(tester);
+    expect(find.text('Alle 21:00'), findsOneWidget);
+
+    await tap(tester, find.byKey(const ValueKey('activity-time')));
+    await tap(tester, find.byKey(const ValueKey('time-fixed')));
+    expect(
+      (await activities(tester)).single.reminderAt,
+      DateTime(2026, 8, 26, 8),
+    );
+    expect(find.text('Alle 08:00'), findsOneWidget);
+    // Lascia sparire l'avviso prima di riaprire il foglio.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.byKey(const ValueKey('activity-time')));
+    await tap(tester, find.byKey(const ValueKey('time-none')));
+    expect((await activities(tester)).single.reminderAt, isNull);
+    expect(find.text('Orario'), findsOneWidget);
+    await dispose(tester);
+  });
+
+  testWidgets('foglio Orario fisso: togliere la camminata e salvare', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => TrainingTimes.save(
+        database.appSettingsDao,
+        const TrainingTimes(workoutMinutes: 18 * 60, walkMinutes: 8 * 60),
+      ),
+    );
+    await tester.runAsync(
+      () => repo().addPlannedActivity(
+        PlannedActivity(
+          profileId: profileId,
+          scheduledDate: today,
+          type: PlannedActivityType.walk,
+          plannedDurationMinutes: 20,
+          origin: PlannedActivityOrigin.user,
+          reminderAt: DateTime(2026, 8, 26, 8),
+        ),
+      ),
+    );
+    await openPage(tester);
+    await tap(tester, find.byKey(const ValueKey('fixed-times-edit')));
+    expect(find.text('Alle 18:00'), findsOneWidget);
+    await tap(tester, find.byTooltip('Togli orario').last);
+    expect(find.text('Nessun orario'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('fixed-times-save')));
+
+    expect(find.text('Allenamento alle 18:00'), findsOneWidget);
+    expect((await activities(tester)).single.reminderAt, isNull);
+    final saved = (await tester.runAsync(
+      () => TrainingTimes.load(database.appSettingsDao),
+    ))!;
+    expect(saved.workoutMinutes, 18 * 60);
+    expect(saved.walkMinutes, isNull);
     await dispose(tester);
   });
 

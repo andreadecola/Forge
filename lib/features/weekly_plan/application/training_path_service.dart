@@ -17,6 +17,7 @@ import '../../../domain/services/weekly_planning_date_service.dart';
 import '../../../domain/use_cases/generate_adapted_forge_workout.dart';
 import '../../../domain/use_cases/persist_generated_workout.dart';
 import '../../../domain/use_cases/planned_activity_session_lookup.dart';
+import 'training_times.dart';
 
 /// Stato del percorso a step, salvato nelle impostazioni dell'app.
 class TrainingPathState {
@@ -248,6 +249,7 @@ class TrainingPathService {
       weekEnd: weekEnd,
     );
     final busy = existing.map((a) => a.scheduledDate).toSet();
+    final times = await TrainingTimes.load(settings);
     final layout = TrainingPath.layout(state.trainingStep, state.preferredDays);
     final now = clock.now();
     var created = 0;
@@ -268,6 +270,7 @@ class TrainingPathService {
             type: PlannedActivityType.workout,
             workoutId: id,
             origin: PlannedActivityOrigin.forgeEngine,
+            reminderAt: times.at(PlannedActivityType.workout, day),
             createdAt: now,
             updatedAt: now,
           );
@@ -278,6 +281,7 @@ class TrainingPathService {
             type: PlannedActivityType.walk,
             plannedDurationMinutes: state.trainingStep.walkMinutes,
             origin: PlannedActivityOrigin.forgeEngine,
+            reminderAt: times.at(PlannedActivityType.walk, day),
             createdAt: now,
             updatedAt: now,
           );

@@ -7,9 +7,11 @@ import '../../../data/repositories/walking_session_providers.dart';
 import '../../../data/repositories/workout_providers.dart';
 import '../../../data/repositories/workout_session_providers.dart';
 import '../../../domain/services/training_path.dart';
+import '../../../domain/services/weekly_planning_date_service.dart';
 import '../../../domain/use_cases/planned_activity_session_lookup.dart';
 import '../../notifications/application/notification_providers.dart';
 import 'training_path_service.dart';
+import 'training_times.dart';
 
 final trainingPathServiceProvider = Provider<TrainingPathService>((ref) {
   return TrainingPathService(
@@ -111,5 +113,43 @@ class TrainingPathController {
     _ref.invalidate(trainingPathAdviceProvider(profileId));
     _ref.invalidate(watchWorkoutsProvider(profileId));
     await _syncReminders(_ref, profileId);
+  }
+}
+
+/// Orario fisso di allenamenti e camminate.
+final trainingTimesProvider = FutureProvider<TrainingTimes>((ref) {
+  return TrainingTimes.load(ref.watch(databaseProvider).appSettingsDao);
+});
+
+final trainingTimesControllerProvider = Provider<TrainingTimesController>(
+  (ref) => TrainingTimesController(ref),
+);
+
+class TrainingTimesController {
+  TrainingTimesController(this._ref);
+
+  final Ref _ref;
+
+  /// Salva il nuovo orario fisso e lo applica ai giorni da oggi in poi.
+  /// Ritorna quante attività sono state aggiornate.
+  Future<int> save({
+    required int profileId,
+    required TrainingTimes next,
+  }) async {
+    final dao = _ref.read(databaseProvider).appSettingsDao;
+    final previous = await TrainingTimes.load(dao);
+    await TrainingTimes.save(dao, next);
+    final now = _ref.read(clockProvider).now();
+    final changed = await TrainingTimes.applyToFuture(
+      repository: _ref.read(plannedActivityRepositoryProvider),
+      profileId: profileId,
+      today: WeeklyPlanningDateService.atMidnight(now),
+      previous: previous,
+      next: next,
+      now: now,
+    );
+    _ref.invalidate(trainingTimesProvider);
+    await _syncReminders(_ref, profileId);
+    return changed.length;
   }
 }
